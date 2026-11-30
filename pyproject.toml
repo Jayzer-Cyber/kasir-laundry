@@ -2,7 +2,8 @@
 name = "kasir-laundry"
 version = "1.0.0"
 description = "Aplikasi Kasir dan Pembukuan Laundry"
-dependencies = ["flet"]
+requires-python = ">=3.9"
+dependencies = ["flet>=0.25.0"]
 
 [tool.flet]
 org = "com.laundry.kasir"

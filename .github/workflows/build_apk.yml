@@ -9,6 +9,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -17,8 +21,8 @@ jobs:
           channel: 'stable'
       - name: Install Flet & Build APK
         run: |
-          pip install flet
-          flet build apk --module-name flet_app
+          pip install --upgrade pip flet
+          flet build apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
