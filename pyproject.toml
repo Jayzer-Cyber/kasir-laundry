@@ -1,0 +1,9 @@
+[project]
+name = "kasir-laundry"
+version = "1.0.0"
+description = "Aplikasi Kasir dan Pembukuan Laundry"
+dependencies = ["flet"]
+
+[tool.flet]
+org = "com.laundry.kasir"
+product = "Kasir Laundry"
