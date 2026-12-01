@@ -93,7 +93,7 @@ def main(page: ft.Page):
         )
 
         srvs = models.get_all_services()
-        dd_srv = ft.Dropdown(label="Pilih Layanan / Produk", options=[ft.dropdown.Option(str(s["id"]), f"{s['name']} ({services.format_rupiah(s['price'])}/{s['unit']})") for s in srvs], value=str(srvs["id"]) if srvs else None)
+        dd_srv = ft.Dropdown(label="Pilih Layanan / Produk", options=[ft.dropdown.Option(str(s["id"]), f"{s['name']} ({services.format_rupiah(s['price'])}/{s['unit']})") for s in srvs], value=str(srvs[0]["id"]) if srvs else None)
         tf_nama = ft.TextField(label="Nama Pelanggan (kosong = Umum)", prefix_icon=ft.Icons.PERSON)
         tf_hp = ft.TextField(label="No. WA (opsional)", prefix_icon=ft.Icons.PHONE)
         tf_qty = ft.TextField(label="Berat / Jumlah", keyboard_type=ft.KeyboardType.NUMBER, value="1")
@@ -163,7 +163,7 @@ def main(page: ft.Page):
             )
 
         stok_items = models.get_retail_stock_summary()
-        dd_stok = ft.Dropdown(label="Pilih Barang", options=[ft.dropdown.Option(str(i["id"]), i["name"]) for i in stok_items], value=str(stok_items["id"]) if stok_items else None)
+        dd_stok = ft.Dropdown(label="Pilih Barang", options=[ft.dropdown.Option(str(i["id"]), i["name"]) for i in stok_items], value=str(stok_items[0]["id"]) if stok_items else None)
         dd_aksi = ft.Dropdown(label="Jenis", options=[ft.dropdown.Option("MASUK", "+ Beli/Restok"), ft.dropdown.Option("PAKAI_LAUNDRY", "- Pakai Laundry")], value="MASUK")
         tf_qstok = ft.TextField(label="Jumlah", keyboard_type=ft.KeyboardType.NUMBER, value="1")
         tf_bstok = ft.TextField(label="Biaya Beli Rp (opsional)", keyboard_type=ft.KeyboardType.NUMBER, value="0")

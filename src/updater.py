@@ -3,7 +3,7 @@ import threading
 import urllib.request
 import flet as ft
 
-CURRENT_VERSION = "v1.1.0"
+CURRENT_VERSION = "v1.1.1"
 API_URL = "https://github.com"
 
 def check_for_updates(page: ft.Page, manual=False):
