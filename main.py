@@ -32,9 +32,7 @@ def main(page: ft.Page):
 
     def show_snack(msg, color=ft.Colors.GREEN_700):
         sb = ft.SnackBar(ft.Text(msg, color=ft.Colors.WHITE), bgcolor=color)
-        page.overlay.append(sb)
-        sb.open = True
-        page.update()
+        page.show_dialog(sb)
 
     def show_receipt_dialog(inv):
         tx = models.get_transaction_by_invoice(inv)
