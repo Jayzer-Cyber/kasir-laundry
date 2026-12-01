@@ -66,7 +66,8 @@ def init_settings():
         ("header_2", "Jl. Contoh Alamat No. 123"),
         ("footer_1", "Terima Kasih Atas Kunjungan"),
         ("footer_2", "Simpan Struk Ini Sebagai"),
-        ("footer_3", "Bukti Pengambilan")
+        ("footer_3", "Bukti Pengambilan"),
+        ("paper_width", "32")
     ]
     for k, v in defaults:
         cur.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (k, v))
