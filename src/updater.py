@@ -3,7 +3,7 @@ import threading
 import urllib.request
 import flet as ft
 
-CURRENT_VERSION = "v1.0.0"
+CURRENT_VERSION = "v1.0.7"
 API_URL = "https://github.com"
 
 def check_for_updates(page: ft.Page):
@@ -28,7 +28,7 @@ def check_for_updates(page: ft.Page):
                         title=ft.Text("🚀 Update Aplikasi Tersedia!"),
                         content=ft.Text(f"Versi baru ({latest_tag}) telah tersedia.\nVersi saat ini: {CURRENT_VERSION}\n\nUnduh dan instal pembaruan sekarang? (Data transaksi tetap aman)"),
                         actions=[
-                            ft.ElevatedButton("Download Update", on_click=download_upd, bgcolor=ft.Colors.GREEN, color=ft.Colors.WHITE),
+                            ft.Button("Download Update", on_click=download_upd, bgcolor=ft.Colors.GREEN, color=ft.Colors.WHITE),
                             ft.TextButton("Nanti", on_click=close_upd),
                         ],
                     )

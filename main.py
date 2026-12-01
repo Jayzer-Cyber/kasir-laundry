@@ -48,7 +48,7 @@ def main(page: ft.Page):
             title=ft.Text(f"Struk {inv}"),
             content=ft.Container(content=ft.Text(teks, font_family="monospace", size=12), bgcolor=ft.Colors.GREY_100, padding=10),
             actions=[
-                ft.ElevatedButton("Cetak Bluetooth", on_click=print_bt, bgcolor=ft.Colors.GREEN, color=ft.Colors.WHITE),
+                ft.Button("Cetak Bluetooth", on_click=print_bt, bgcolor=ft.Colors.GREEN, color=ft.Colors.WHITE),
                 ft.OutlinedButton("Salin WA", on_click=copy_wa),
                 ft.TextButton("Tutup", on_click=close_dlg),
             ],
@@ -92,7 +92,7 @@ def main(page: ft.Page):
         tab_kasir = ft.Column([
             dd_srv, tf_nama, tf_hp,
             ft.Row([ft.Container(tf_qty, expand=True), ft.Container(dd_pay, expand=True)]),
-            ft.ElevatedButton("Simpan & Cetak Struk", on_click=simpan_tx, bgcolor=ft.Colors.BLUE, color=ft.Colors.WHITE),
+            ft.Button("Simpan & Cetak Struk", on_click=simpan_tx, bgcolor=ft.Colors.BLUE, color=ft.Colors.WHITE),
             ft.Divider(),
             ft.Text("Nota Terbaru", weight=ft.FontWeight.BOLD),
         ], spacing=8)
@@ -100,7 +100,7 @@ def main(page: ft.Page):
         for t in models.get_transactions(15):
             def make_lunasi(code):
                 return lambda e: (models.update_transaction_status(code, "SELESAI", "LUNAS"), show_dashboard(), show_receipt_dialog(code))
-            btn = ft.ElevatedButton("Lunasi", on_click=make_lunasi(t["invoice_code"]), bgcolor=ft.Colors.GREEN, color=ft.Colors.WHITE) if t["payment_status"] != "LUNAS" else ft.IconButton(ft.Icons.PRINT, on_click=lambda e, c=t["invoice_code"]: show_receipt_dialog(c))
+            btn = ft.Button("Lunasi", on_click=make_lunasi(t["invoice_code"]), bgcolor=ft.Colors.GREEN, color=ft.Colors.WHITE) if t["payment_status"] != "LUNAS" else ft.IconButton(ft.Icons.PRINT, on_click=lambda e, c=t["invoice_code"]: show_receipt_dialog(c))
             tab_kasir.controls.append(ft.Card(ft.Container(ft.Row([
                 ft.Column([
                     ft.Text(f"{t['invoice_code']} - {t['customer_name']}", weight=ft.FontWeight.BOLD),
@@ -138,11 +138,11 @@ def main(page: ft.Page):
             ft.Text("Saldo Stok Galon & Gas", weight=ft.FontWeight.BOLD),
             *[ft.Text(f"• {i['name']}: Beli {i['masuk']} | Jual {i['terjual']} | Pakai {i['pakai']} → Sisa: {i['sisa_sistem']} {i['unit']}") for i in stok_items],
             dd_stok, dd_aksi, tf_qstok, tf_bstok,
-            ft.ElevatedButton("Update Stok", on_click=simpan_stok, bgcolor=ft.Colors.TEAL, color=ft.Colors.WHITE),
+            ft.Button("Update Stok", on_click=simpan_stok, bgcolor=ft.Colors.TEAL, color=ft.Colors.WHITE),
             ft.Divider(),
             ft.Text("Catat Pengeluaran", weight=ft.FontWeight.BOLD),
             tf_ket, tf_nom,
-            ft.ElevatedButton("Simpan Pengeluaran", on_click=simpan_exp, bgcolor=ft.Colors.ORANGE, color=ft.Colors.WHITE)
+            ft.Button("Simpan Pengeluaran", on_click=simpan_exp, bgcolor=ft.Colors.ORANGE, color=ft.Colors.WHITE)
         ], spacing=8)
 
         tabs_list = [
@@ -170,7 +170,7 @@ def main(page: ft.Page):
                 ft.Text(f"Laba Bersih: {services.format_rupiah(s['net_profit'])}", weight=ft.FontWeight.BOLD),
                 ft.Divider(),
                 tf_h1, tf_h2, tf_f1, tf_f2, tf_f3,
-                ft.ElevatedButton("Simpan Teks Struk", on_click=simpan_cfg)
+                ft.Button("Simpan Teks Struk", on_click=simpan_cfg)
             ], spacing=8)
             tabs_list.append(ft.Tab(text="Admin", content=ft.Container(tab_admin, padding=8)))
 
@@ -192,7 +192,7 @@ def main(page: ft.Page):
         page.add(ft.Container(ft.Column([
             ft.Text("🧺 Kasir Laundry", size=24, weight=ft.FontWeight.BOLD),
             tf_u, tf_p,
-            ft.ElevatedButton("Masuk", on_click=do_login, width=300, bgcolor=ft.Colors.BLUE, color=ft.Colors.WHITE)
+            ft.Button("Masuk", on_click=do_login, width=300, bgcolor=ft.Colors.BLUE, color=ft.Colors.WHITE)
         ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=12), padding=24))
         page.update()
 
