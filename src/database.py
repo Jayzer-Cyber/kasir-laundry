@@ -33,7 +33,7 @@ def init_db():
     safe_add_column(cur, "expenses", "recorded_by TEXT DEFAULT 'admin'")
     safe_add_column(cur, "services", "stock REAL DEFAULT 0")
 
-    if cur.execute("SELECT COUNT(*) FROM users").fetchone() == 0:
+    if cur.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         cur.executemany("INSERT INTO users (username, password, role) VALUES (?, ?, ?)", [
             ("admin", hash_pw("admin123"), "ADMIN"),
             ("kasir", hash_pw("kasir123"), "KASIR")
