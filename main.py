@@ -201,9 +201,16 @@ def main(page: ft.Page):
             ], spacing=8)))
         ], spacing=10)
 
-        tabs_list = [
-            ft.Tab(text="Kasir", icon=ft.Icons.POINT_OF_SALE, content=ft.Container(tab_kasir, padding=8)),
-            ft.Tab(text="Stok & Biaya", icon=ft.Icons.INVENTORY, content=ft.Container(tab_stok, padding=8)),
+        active_tab = {"idx": 0}
+        content_box = ft.Container(content=tab_kasir, padding=4)
+        def switch_tab(idx):
+            active_tab["idx"] = idx
+            content_box.content = [tab_kasir, tab_stok, tab_admin][idx] if is_admin else [tab_kasir, tab_stok][idx]
+            page.update()
+
+        nav_btns = [
+            ft.Button("Kasir", icon=ft.Icons.POINT_OF_SALE, on_click=lambda e: switch_tab(0), expand=True),
+            ft.Button("Stok & Biaya", icon=ft.Icons.INVENTORY, on_click=lambda e: switch_tab(1), expand=True),
         ]
 
         if is_admin:
@@ -252,9 +259,9 @@ def main(page: ft.Page):
                     ft.Button("Simpan Teks Struk", icon=ft.Icons.SAVE, on_click=simpan_cfg, width=400)
                 ], spacing=8)))
             ], spacing=10)
-            tabs_list.append(ft.Tab(text="Admin", icon=ft.Icons.ADMIN_PANEL_SETTINGS, content=ft.Container(tab_admin, padding=8)))
+            nav_btns.append(ft.Button("Admin", icon=ft.Icons.ADMIN_PANEL_SETTINGS, on_click=lambda e: switch_tab(2), expand=True))
 
-        page.add(ft.Tabs(selected_index=0, tabs=tabs_list, expand=True))
+        page.add(ft.Row(nav_btns, spacing=6), content_box)
         page.update()
 
     def show_login():
