@@ -14,33 +14,33 @@ def get_connection():
     conn.row_factory = sqlite3.Row
     return conn
 
+def safe_add_column(cur, table, col_def):
+    try:
+        cur.execute(f"ALTER TABLE {table} ADD COLUMN {col_def}")
+    except sqlite3.OperationalError:
+        pass
+
 def init_db():
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE NOT NULL, password TEXT NOT NULL, role TEXT NOT NULL)")
     cur.execute("CREATE TABLE IF NOT EXISTS customers (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)")
-    cur.execute("CREATE TABLE IF NOT EXISTS services (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, unit TEXT NOT NULL, price REAL NOT NULL, estimated_hours INTEGER DEFAULT 24)")
+    cur.execute("CREATE TABLE IF NOT EXISTS services (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, unit TEXT NOT NULL, price REAL NOT NULL, estimated_hours INTEGER DEFAULT 24, stock REAL DEFAULT 0)")
     cur.execute("CREATE TABLE IF NOT EXISTS transactions (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_code TEXT UNIQUE NOT NULL, customer_id INTEGER NOT NULL, service_id INTEGER NOT NULL, weight_or_qty REAL NOT NULL, total_amount REAL NOT NULL, payment_status TEXT NOT NULL, laundry_status TEXT NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, paid_at DATETIME)")
     cur.execute("CREATE TABLE IF NOT EXISTS expenses (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, category TEXT NOT NULL, amount REAL NOT NULL, recorded_by TEXT DEFAULT 'admin', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)")
 
-    # Migrasi kolom aman
-    t_cols = [r[1] for r in cur.execute("PRAGMA table_info(transactions)").fetchall()]
-    if "paid_at" not in t_cols:
-        cur.execute("ALTER TABLE transactions ADD COLUMN paid_at DATETIME")
-        cur.execute("UPDATE transactions SET paid_at = created_at WHERE payment_status = 'LUNAS'")
+    safe_add_column(cur, "transactions", "paid_at DATETIME")
+    safe_add_column(cur, "expenses", "recorded_by TEXT DEFAULT 'admin'")
+    safe_add_column(cur, "services", "stock REAL DEFAULT 0")
 
-    e_cols = [r[1] for r in cur.execute("PRAGMA table_info(expenses)").fetchall()]
-    if "recorded_by" not in e_cols:
-        cur.execute("ALTER TABLE expenses ADD COLUMN recorded_by TEXT DEFAULT 'admin'")
-
-    if cur.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
+    if cur.execute("SELECT COUNT(*) FROM users").fetchone() == 0:
         cur.executemany("INSERT INTO users (username, password, role) VALUES (?, ?, ?)", [
             ("admin", hash_pw("admin123"), "ADMIN"),
             ("kasir", hash_pw("kasir123"), "KASIR")
         ])
 
-    if cur.execute("SELECT COUNT(*) FROM services").fetchone()[0] == 0:
-        cur.executemany("INSERT INTO services (name, unit, price, estimated_hours) VALUES (?, ?, ?, ?)", [
+    if cur.execute("SELECT COUNT(*) FROM services").fetchone() == 0:
+        cur.executemany("INSERT INTO services (name, unit, price, estimated_hours, stock) VALUES (?, ?, ?, ?, 0)", [
             ("Cuci Komplit Reguler", "kg", 7000, 48),
             ("Cuci Komplit Express", "kg", 12000, 6),
             ("Cuci Kering Lipat", "kg", 5000, 24),
@@ -50,11 +50,9 @@ def init_db():
             ("Gas LPG 3kg", "tabung", 22000, 0),
         ])
     else:
-        # Tambahkan Aqua & Gas jika database lama belum memilikinya
         for item in [("Isi Ulang Aqua Galon", "galon", 20000, 0), ("Gas LPG 3kg", "tabung", 22000, 0)]:
-            exists = cur.execute("SELECT id FROM services WHERE name = ?", (item[0],)).fetchone()
-            if not exists:
-                cur.execute("INSERT INTO services (name, unit, price, estimated_hours) VALUES (?, ?, ?, ?)", item)
+            if not cur.execute("SELECT id FROM services WHERE name = ?", (item,)).fetchone():
+                cur.execute("INSERT INTO services (name, unit, price, estimated_hours, stock) VALUES (?, ?, ?, ?, 0)", item)
 
     conn.commit()
     conn.close()
@@ -78,10 +76,7 @@ def init_settings():
 def init_stock():
     conn = get_connection()
     cur = conn.cursor()
-    s_cols = [r for r in cur.execute("PRAGMA table_info(services)").fetchall()]
-    if "stock" not in s_cols:
-        cur.execute("ALTER TABLE services ADD COLUMN stock REAL DEFAULT 0")
-
+    safe_add_column(cur, "services", "stock REAL DEFAULT 0")
     cur.execute("""
         CREATE TABLE IF NOT EXISTS stock_logs (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
