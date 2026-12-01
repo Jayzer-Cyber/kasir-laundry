@@ -1,6 +1,6 @@
 [project]
 name = "kasir-laundry"
-version = "2.0.1"
+version = "2.0.2"
 description = "Aplikasi Kasir, Pembukuan & Kontrol Stok Laundry"
 requires-python = ">=3.10"
 dependencies = ["flet>=0.80.0", "flet-webview", "flask"]
@@ -11,3 +11,6 @@ product = "Laundry Pro"
 
 [tool.flet.android]
 adaptive_icon_background = "#1976D2"
+
+[tool.flet.android.manifest.application]
+usesCleartextTraffic = "true"
