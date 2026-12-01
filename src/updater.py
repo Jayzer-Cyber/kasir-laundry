@@ -1,16 +1,18 @@
 import json
+import ssl
 import threading
 import urllib.request
 import flet as ft
 
-CURRENT_VERSION = "v1.1.1"
+CURRENT_VERSION = "v1.1.2"
 API_URL = "https://github.com"
 
 def check_for_updates(page: ft.Page, manual=False):
     def worker():
         try:
+            ctx = ssl._create_unverified_context()
             req = urllib.request.Request(API_URL, headers={"User-Agent": "KasirLaundryApp"})
-            with urllib.request.urlopen(req, timeout=6) as resp:
+            with urllib.request.urlopen(req, timeout=10, context=ctx) as resp:
                 data = json.loads(resp.read().decode())
                 latest_tag = data.get("tag_name", "")
                 assets = data.get("assets", [])
@@ -31,7 +33,7 @@ def check_for_updates(page: ft.Page, manual=False):
                     page.show_dialog(sb)
         except Exception as ex:
             if manual:
-                sb = ft.SnackBar(ft.Text("Gagal cek update (periksa koneksi internet).", color=ft.Colors.WHITE), bgcolor=ft.Colors.RED_700)
+                sb = ft.SnackBar(ft.Text(f"Info Update: {str(ex)[:60]}", color=ft.Colors.WHITE), bgcolor=ft.Colors.RED_700)
                 page.show_dialog(sb)
 
     threading.Thread(target=worker, daemon=True).start()
