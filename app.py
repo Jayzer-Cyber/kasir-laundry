@@ -12,7 +12,7 @@ if os.getenv("ANDROID_APP_DATA"):
 
 app = Flask(__name__)
 app.secret_key = "laundry_pro_webview_secret"
-CURRENT_VERSION = "v2.0.0"
+CURRENT_VERSION = "v2.0.1"
 
 @app.context_processor
 def inject_helpers():

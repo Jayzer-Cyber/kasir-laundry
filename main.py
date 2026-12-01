@@ -32,7 +32,7 @@ def main(page: ft.Page):
             time.sleep(0.2)
 
     def on_nav(e):
-        url = e.url or ""
+        url = str(getattr(e, "data", None) or getattr(e, "url", None) or "")
         if url.startswith("rawbt:") or url.endswith(".apk") or "github.com" in url:
             page.launch_url(url)
 
