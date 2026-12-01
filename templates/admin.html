@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laundry Pro - Admin</title>
+<link rel="stylesheet" href="/static/style.css"></head>
+<body>
+<div class="topbar">
+  <b>📊 PANEL ADMIN</b>
+  <a href="/" class="btn btn-sm" style="background:rgba(255,255,255,0.2)">⬅️ Kasir</a>
+</div>
+<div class="container">
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="alert">{{m}}</div>{% endfor %}
+  {% endwith %}
+
+  <div class="card">
+    <h3>1. Laporan Keuangan & Detail Transaksi</h3>
+    <form class="row" style="margin-bottom:10px;align-items:center">
+      <div><small style="color:var(--muted)">Dari Tanggal</small><input type="date" name="start_date" value="{{start_date}}" style="margin:0"></div>
+      <div><small style="color:var(--muted)">Sampai Tanggal</small><input type="date" name="end_date" value="{{end_date}}" style="margin:0"></div>
+      <div style="flex:0.6;padding-top:16px"><button class="btn btn-sm" style="width:100%;padding:11px">Tampilkan</button></div>
+    </form>
+
+    <div class="stat-grid">
+      <div class="stat-box" style="background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1"><small>Omzet Kotor (Order)</small><div style="font-weight:bold;font-size:15px">{{format_rupiah(summary.omzet_kotor)}}</div></div>
+      <div class="stat-box" style="background:#fef3c7;color:#92400e"><small>Piutang Pending</small><div style="font-weight:bold;font-size:15px">{{format_rupiah(summary.piutang)}}</div></div>
+      <div class="stat-box" style="background:#dcfce7;color:#166534"><small>Omzet Tunai Periode Ini</small><div style="font-weight:bold;font-size:15px">{{format_rupiah(summary.omzet_tunai)}}</div></div>
+      <div class="stat-box" style="background:#e0e7ff;color:#3730a3"><small>Omzet Pelunasan Piutang</small><div style="font-weight:bold;font-size:15px">{{format_rupiah(summary.omzet_pelunasan)}}</div></div>
+      <div class="stat-box" style="background:#fee2e2;color:#991b1b"><small>Pengeluaran</small><div style="font-weight:bold;font-size:15px">{{format_rupiah(summary.expense)}}</div></div>
+      <div class="stat-box" style="background:#dbeafe;color:#1e40af"><small>Laba Bersih Kas</small><div style="font-weight:bold;font-size:15px">{{format_rupiah(summary.net_profit)}}</div></div>
+    </div>
+
+    <div style="font-weight:bold;font-size:13px;margin:10px 0 6px 0">Detail Transaksi ({{report_txs|length}} Nota)</div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Nota / Tgl</th><th>Pelanggan & Item</th><th>Total</th><th>Edit / Hapus Invoice (Admin)</th></tr></thead>
+        <tbody>
+          {% for t in report_txs %}
+          <tr>
+            <td style="text-align:left"><b>{{t.invoice_code}}</b><br><small>{{t.created_at[:16]}}</small></td>
+            <td style="text-align:left">{{t.customer_name}}<br><small>{{t.service_name}} ({{t.weight_or_qty}} {{t.unit}})</small></td>
+            <td><b>{{format_rupiah(t.total_amount)}}</b><br><span class="badge {{'badge-lunas' if t.payment_status=='LUNAS' else 'badge-pending'}}">{{t.payment_status}}</span>{% if t.payment_status=='LUNAS' and t.paid_at %}<br><small style="font-size:10px;color:var(--muted)">Lunas: {{t.paid_at[:10]}}</small>{% endif %}</td>
+            <td>
+              <form method="post" action="/admin/tx/edit" style="display:flex;gap:4px;margin-bottom:4px">
+                <input type="hidden" name="inv" value="{{t.invoice_code}}">
+                <input type="number" step="0.1" name="qty" value="{{t.weight_or_qty}}" style="width:65px;margin:0;padding:5px;font-size:12px" title="Ubah Qty">
+                <select name="payment_status" style="width:95px;margin:0;padding:5px;font-size:11px">
+                  <option value="LUNAS" {{'selected' if t.payment_status=='LUNAS'}}>LUNAS</option>
+                  <option value="BELUM_LUNAS" {{'selected' if t.payment_status!='LUNAS'}}>PENDING</option>
+                </select>
+                <button class="btn btn-sm" style="padding:5px 8px">Simpan</button>
+              </form>
+              <div style="display:flex;gap:4px">
+                <a href="/struk/{{t.invoice_code}}" class="btn btn-sm btn-outline" style="padding:4px 8px">🖨️</a>
+                <form method="post" action="/admin/tx/delete" onsubmit="return confirm('Hapus permanen invoice {{t.invoice_code}}?')" style="margin:0;flex:1">
+                  <input type="hidden" name="inv" value="{{t.invoice_code}}">
+                  <button class="btn btn-sm btn-red" style="width:100%;padding:4px 8px">🗑️ Hapus</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" style="color:var(--muted)">Tidak ada transaksi pada periode ini.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div style="font-weight:bold;font-size:13px;margin:12px 0 6px 0">Detail Pengeluaran ({{expenses|length}} Item)</div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Tgl / Oleh</th><th>Edit Keterangan, Kategori & Nominal</th><th>Hapus</th></tr></thead>
+        <tbody>
+          {% for e in expenses %}
+          <tr>
+            <td style="text-align:left">{{e.created_at[:10]}}<br><small>{{e.recorded_by}}</small></td>
+            <td>
+              <form method="post" action="/admin/expense/edit" style="display:flex;gap:4px;margin:0;flex-wrap:wrap">
+                <input type="hidden" name="eid" value="{{e.id}}">
+                <input name="title" value="{{e.title}}" required style="flex:2;min-width:110px;margin:0;padding:5px;font-size:12px">
+                <select name="category" style="flex:1;min-width:85px;margin:0;padding:5px;font-size:11px">
+                  <option value="BAHAN_BAKU" {{'selected' if e.category=='BAHAN_BAKU'}}>Bahan</option>
+                  <option value="RESTOK_BARANG" {{'selected' if e.category=='RESTOK_BARANG'}}>Restok</option>
+                  <option value="OPERASIONAL" {{'selected' if e.category=='OPERASIONAL'}}>Operasional</option>
+                </select>
+                <input type="number" name="amount" value="{{e.amount|int}}" required style="width:80px;margin:0;padding:5px;font-size:12px">
+                <button class="btn btn-sm" style="padding:5px 8px">Simpan</button>
+              </form>
+            </td>
+            <td>
+              <form method="post" action="/admin/expense/delete" onsubmit="return confirm('Hapus pengeluaran {{e.title}}?')" style="margin:0">
+                <input type="hidden" name="eid" value="{{e.id}}">
+                <button class="btn btn-sm btn-red" style="padding:5px 8px">🗑️</button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" style="color:var(--muted)">Tidak ada pengeluaran pada periode ini.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div style="font-weight:bold;font-size:13px;margin:12px 0 6px 0">Riwayat Log Stok Galon & Gas ({{stock_logs|length}} Catatan)</div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Tgl / Barang</th><th>Jenis & Catatan</th><th>Edit Qty & Hapus</th></tr></thead>
+        <tbody>
+          {% for l in stock_logs %}
+          <tr>
+            <td style="text-align:left">{{l.created_at[:10]}}<br><b>{{l.service_name}}</b></td>
+            <td style="text-align:left"><span class="badge" style="background:#e2e8f0;color:#1e293b">{{l.type}}</span><br><small>{{l.note}} ({{l.recorded_by}})</small></td>
+            <td>
+              <div style="display:flex;gap:4px;align-items:center">
+                <form method="post" action="/admin/stock/edit" style="display:flex;gap:4px;margin:0">
+                  <input type="hidden" name="lid" value="{{l.id}}">
+                  <input type="number" step="0.1" name="qty" value="{{l.qty}}" required style="width:65px;margin:0;padding:5px;font-size:12px">
+                  <button class="btn btn-sm" style="padding:5px 8px">Simpan</button>
+                </form>
+                <form method="post" action="/admin/stock/delete" onsubmit="return confirm('Hapus log stok ini & kembalikan saldo?')" style="margin:0">
+                  <input type="hidden" name="lid" value="{{l.id}}">
+                  <button class="btn btn-sm btn-red" style="padding:5px 8px">🗑️</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" style="color:var(--muted)">Belum ada mutasi stok pada periode ini.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>2. Warna Tema Aplikasi</h3>
+    <div class="row">
+      <button onclick="setAccent('blue')" class="btn btn-sm" style="background:#1976d2">Biru</button>
+      <button onclick="setAccent('green')" class="btn btn-sm" style="background:#15803d">Hijau</button>
+      <button onclick="setAccent('purple')" class="btn btn-sm" style="background:#6d28d9">Ungu</button>
+      <button onclick="setAccent('teal')" class="btn btn-sm" style="background:#0f766e">Teal</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>3. Setting Kertas & Teks Struk</h3>
+    <form method="post">
+      <input type="hidden" name="act" value="struk">
+      <select name="width">
+        <option value="32" {{'selected' if cfg.paper_width=='32'}}>Kertas Kecil 58mm (32 huruf)</option>
+        <option value="30" {{'selected' if cfg.paper_width=='30'}}>Kertas Mini 58mm Padat (30 huruf)</option>
+        <option value="48" {{'selected' if cfg.paper_width=='48'}}>Kertas Besar 80mm (48 huruf)</option>
+      </select>
+      <div class="row"><input name="prefix" value="{{cfg.invoice_prefix or 'INV'}}" placeholder="Kode Outlet (misal: OUT1)" maxlength="8"><input name="h1" value="{{cfg.header_1}}" placeholder="Nama Toko (Header 1)"></div>
+      <input name="h2" value="{{cfg.header_2}}" placeholder="Alamat / No HP Toko (Header 2)">
+      <input name="f1" value="{{cfg.footer_1}}" placeholder="Footer 1">
+      <input name="f2" value="{{cfg.footer_2}}" placeholder="Footer 2">
+      <input name="f3" value="{{cfg.footer_3}}" placeholder="Footer 3">
+      <button class="btn">Simpan Pengaturan Struk</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>4. Harga Paket & Tambah Layanan/Barang</h3>
+    {% for s in services %}
+    <form method="post" style="display:flex;gap:6px;margin-bottom:8px;align-items:center">
+      <input type="hidden" name="act" value="harga"><input type="hidden" name="sid" value="{{s.id}}">
+      <span style="flex:1;font-size:13px">{{s.name}} ({{s.unit}})</span>
+      <input type="number" name="price" value="{{s.price|int}}" style="width:95px;margin:0;padding:7px">
+      <button class="btn btn-sm btn-outline">Ubah</button>
+    </form>
+    {% endfor %}
+    <hr style="border:0;border-top:1px solid var(--border);margin:12px 0">
+    <form method="post">
+      <input type="hidden" name="act" value="paket">
+      <div class="row"><input name="name" placeholder="Nama Layanan/Barang Baru" required><input name="unit" placeholder="kg/pcs/galon" required></div>
+      <div class="row"><input type="number" name="price" placeholder="Harga Rp" required><input type="number" name="hours" placeholder="Jam selesai (0 = barang)" value="0"></div>
+      <button class="btn btn-green">+ Tambah Item Baru</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>5. Manajemen Akun Admin & Kasir</h3>
+    <table>
+      <thead><tr><th>Username</th><th>Role</th><th>Ubah Sandi & Hapus</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td style="text-align:left"><b>{{u.username}}</b></td>
+          <td><span class="badge" style="background:#e2e8f0;color:#1e293b">{{u.role}}</span></td>
+          <td>
+            <div style="display:flex;gap:4px;align-items:center">
+              <form method="post" style="display:flex;gap:4px;margin:0;flex:1">
+                <input type="hidden" name="act" value="ubah_pw">
+                <input type="hidden" name="uid" value="{{u.id}}">
+                <input type="password" name="new_password" placeholder="Sandi baru" required style="margin:0;padding:5px;font-size:12px">
+                <button class="btn btn-sm" style="padding:5px 8px">Simpan</button>
+              </form>
+              {% if u.username != 'admin' %}
+              <form method="post" onsubmit="return confirm('Hapus akun {{u.username}}?')" style="margin:0">
+                <input type="hidden" name="act" value="hapus_user">
+                <input type="hidden" name="uid" value="{{u.id}}">
+                <button class="btn btn-sm btn-red" style="padding:5px 8px">🗑️</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div style="font-weight:bold;font-size:13px;margin:10px 0 6px 0">+ Tambah Akun Baru</div>
+    <form method="post">
+      <input type="hidden" name="act" value="user">
+      <div class="row"><input name="username" placeholder="Username baru" required><input type="password" name="password" placeholder="Password baru" required></div>
+      <div class="row">
+        <select name="role"><option value="KASIR">KASIR</option><option value="ADMIN">ADMIN</option></select>
+        <button class="btn btn-green">Buat Akun</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+document.documentElement.setAttribute("data-theme", localStorage.getItem("theme") || "light");
+document.documentElement.setAttribute("data-accent", localStorage.getItem("accent") || "blue");
+function setAccent(c){ localStorage.setItem("accent", c); document.documentElement.setAttribute("data-accent", c); alert("Warna tema diterapkan!"); }
+</script></body></html>

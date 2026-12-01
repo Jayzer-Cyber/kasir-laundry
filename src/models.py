@@ -1,4 +1,3 @@
-from datetime import datetime
 from src.database import get_connection, hash_pw
 
 def authenticate_user(username, password):
@@ -15,15 +14,14 @@ def authenticate_user(username, password):
     return row
 
 def add_user(username, password, role):
-    conn = get_connection()
     try:
+        conn = get_connection()
         conn.execute("INSERT INTO users (username, password, role) VALUES (?, ?, ?)", (username, hash_pw(password), role))
         conn.commit()
-        ok = True
+        conn.close()
+        return True
     except Exception:
-        ok = False
-    conn.close()
-    return ok
+        return False
 
 def get_all_services():
     conn = get_connection()
@@ -31,27 +29,24 @@ def get_all_services():
     conn.close()
     return rows
 
-def add_service(name, unit, price, hours):
+def update_service_price(sid, new_price):
     conn = get_connection()
-    conn.execute("INSERT INTO services (name, unit, price, estimated_hours) VALUES (?, ?, ?, ?)", (name, unit, price, hours))
+    conn.execute("UPDATE services SET price = ? WHERE id = ?", (new_price, sid))
     conn.commit()
     conn.close()
 
-def update_service_price(service_id, new_price):
+def add_service(name, unit, price, hours):
     conn = get_connection()
-    cur = conn.cursor()
-    cur.execute("UPDATE services SET price = ? WHERE id = ?", (new_price, service_id))
-    ok = cur.rowcount > 0
+    conn.execute("INSERT INTO services (name, unit, price, estimated_hours, stock) VALUES (?, ?, ?, ?, 0)", (name, unit, price, hours))
     conn.commit()
     conn.close()
-    return ok
 
 def get_or_create_customer(name, phone):
     conn = get_connection()
     cur = conn.cursor()
-    row = cur.execute("SELECT id FROM customers WHERE LOWER(name) = LOWER(?) AND phone = ?", (name, phone)).fetchone()
+    row = cur.execute("SELECT id FROM customers WHERE name = ?", (name,)).fetchone()
     if row:
-        cid = row["id"]
+        cid = row[0]
     else:
         cur.execute("INSERT INTO customers (name, phone) VALUES (?, ?)", (name, phone))
         cid = cur.lastrowid
@@ -59,50 +54,54 @@ def get_or_create_customer(name, phone):
     conn.close()
     return cid
 
-def create_transaction(inv, cid, sid, qty, total, pay_status, initial_status="ANTREAN"):
+def create_transaction(inv, cid, sid, qty, total, pay_status, laundry_status, pay_method="CASH", pickup_date=None):
     conn = get_connection()
-    paid_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S") if pay_status == "LUNAS" else None
+    paid_at = "CURRENT_TIMESTAMP" if pay_status == "LUNAS" else "NULL"
     conn.execute(
-        "INSERT INTO transactions (invoice_code, customer_id, service_id, weight_or_qty, total_amount, payment_status, laundry_status, paid_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (inv, cid, sid, qty, total, pay_status, initial_status, paid_at)
+        f"INSERT INTO transactions (invoice_code, customer_id, service_id, weight_or_qty, total_amount, payment_status, laundry_status, paid_at, payment_method, pickup_date) VALUES (?, ?, ?, ?, ?, ?, ?, {paid_at}, ?, ?)",
+        (inv, cid, sid, qty, total, pay_status, laundry_status, pay_method, pickup_date)
     )
     conn.commit()
     conn.close()
 
-def get_transactions(limit=20):
+def get_transactions(limit=25):
     conn = get_connection()
-    rows = conn.execute(
-        "SELECT t.*, c.name AS customer_name, c.phone AS customer_phone, s.name AS service_name, s.unit FROM transactions t JOIN customers c ON t.customer_id = c.id JOIN services s ON t.service_id = s.id ORDER BY t.created_at DESC LIMIT ?",
-        (limit,)
-    ).fetchall()
+    rows = conn.execute("""
+        SELECT t.*, c.name AS customer_name, c.phone AS customer_phone, s.name AS service_name, s.unit
+        FROM transactions t
+        JOIN customers c ON t.customer_id = c.id
+        JOIN services s ON t.service_id = s.id
+        ORDER BY t.id DESC LIMIT ?
+    """, (limit,)).fetchall()
     conn.close()
     return rows
 
 def get_transaction_by_invoice(inv):
     conn = get_connection()
-    row = conn.execute(
-        "SELECT t.*, c.name AS customer_name, s.name AS service_name, s.unit FROM transactions t JOIN customers c ON t.customer_id = c.id JOIN services s ON t.service_id = s.id WHERE t.invoice_code = ?",
-        (inv,)
-    ).fetchone()[0]
+    row = conn.execute("""
+        SELECT t.*, c.name AS customer_name, c.phone AS customer_phone, s.name AS service_name, s.unit
+        FROM transactions t
+        JOIN customers c ON t.customer_id = c.id
+        JOIN services s ON t.service_id = s.id
+        WHERE t.invoice_code = ?
+    """, (inv,)).fetchone()
     conn.close()
     return row
 
-def update_transaction_status(inv, l_stat=None, p_stat=None):
+def update_transaction_status(inv, laundry_status=None, payment_status=None, pay_method=None):
     conn = get_connection()
-    cur = conn.cursor()
-    if l_stat:
-        cur.execute("UPDATE transactions SET laundry_status = ? WHERE invoice_code = ?", (l_stat, inv))
-    if p_stat == "LUNAS":
-        now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        cur.execute("UPDATE transactions SET payment_status = 'LUNAS', paid_at = COALESCE(paid_at, ?) WHERE invoice_code = ?", (now_str, inv))
-    elif p_stat == "BELUM_LUNAS":
-        cur.execute("UPDATE transactions SET payment_status = 'BELUM_LUNAS', paid_at = NULL WHERE invoice_code = ?", (inv,))
-    ok = cur.rowcount > 0
+    if laundry_status:
+        conn.execute("UPDATE transactions SET laundry_status = ? WHERE invoice_code = ?", (laundry_status, inv))
+    if payment_status:
+        if payment_status == "LUNAS":
+            pm = pay_method or "CASH"
+            conn.execute("UPDATE transactions SET payment_status = 'LUNAS', payment_method = ?, paid_at = COALESCE(paid_at, CURRENT_TIMESTAMP) WHERE invoice_code = ?", (pm, inv))
+        else:
+            conn.execute("UPDATE transactions SET payment_status = ? WHERE invoice_code = ?", (payment_status, inv))
     conn.commit()
     conn.close()
-    return ok
 
-def add_expense(title, category, amount, recorded_by):
+def add_expense(title, category, amount, recorded_by="admin"):
     conn = get_connection()
     conn.execute("INSERT INTO expenses (title, category, amount, recorded_by) VALUES (?, ?, ?, ?)", (title, category, amount, recorded_by))
     conn.commit()
@@ -110,20 +109,20 @@ def add_expense(title, category, amount, recorded_by):
 
 def get_recent_expenses(limit=15):
     conn = get_connection()
-    rows = conn.execute("SELECT * FROM expenses ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()
+    rows = conn.execute("SELECT * FROM expenses ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
     conn.close()
     return rows
 
-def get_financial_summary(month=None):
+def get_financial_summary(month_filter=None):
     conn = get_connection()
-    if month:
-        inc = conn.execute("SELECT COALESCE(SUM(total_amount), 0) FROM transactions WHERE payment_status = 'LUNAS' AND strftime('%Y-%m', paid_at) = ?", (month,)).fetchone()[0]
-        piu = conn.execute("SELECT COALESCE(SUM(total_amount), 0) FROM transactions WHERE payment_status = 'BELUM_LUNAS' AND strftime('%Y-%m', created_at) = ?", (month,)).fetchone()[0]
-        exp = conn.execute("SELECT COALESCE(SUM(amount), 0) FROM expenses WHERE strftime('%Y-%m', created_at) = ?", (month,)).fetchone()[0]
+    if month_filter:
+        inc = conn.execute("SELECT COALESCE(SUM(total_amount),0) FROM transactions WHERE payment_status='LUNAS' AND strftime('%Y-%m', COALESCE(paid_at, created_at)) = ?", (month_filter,)).fetchone()[0]
+        piu = conn.execute("SELECT COALESCE(SUM(total_amount),0) FROM transactions WHERE payment_status!='LUNAS' AND strftime('%Y-%m', created_at) = ?", (month_filter,)).fetchone()[0]
+        exp = conn.execute("SELECT COALESCE(SUM(amount),0) FROM expenses WHERE strftime('%Y-%m', created_at) = ?", (month_filter,)).fetchone()[0]
     else:
-        inc = conn.execute("SELECT COALESCE(SUM(total_amount), 0) FROM transactions WHERE payment_status = 'LUNAS'").fetchone()[0]
-        piu = conn.execute("SELECT COALESCE(SUM(total_amount), 0) FROM transactions WHERE payment_status = 'BELUM_LUNAS'").fetchone()[0]
-        exp = conn.execute("SELECT COALESCE(SUM(amount), 0) FROM expenses").fetchone()[0]
+        inc = conn.execute("SELECT COALESCE(SUM(total_amount),0) FROM transactions WHERE payment_status='LUNAS'").fetchone()[0]
+        piu = conn.execute("SELECT COALESCE(SUM(total_amount),0) FROM transactions WHERE payment_status!='LUNAS'").fetchone()[0]
+        exp = conn.execute("SELECT COALESCE(SUM(amount),0) FROM expenses").fetchone()[0]
     conn.close()
     return {"income_lunas": inc, "piutang": piu, "expense": exp, "net_profit": inc - exp}
 
@@ -133,44 +132,262 @@ def get_receipt_settings():
     conn.close()
     return {r["key"]: r["value"] for r in rows}
 
-def update_receipt_settings(h1, h2, f1, f2, f3):
+def update_receipt_settings(h1, h2, f1, f2, f3, width="32", prefix="INV"):
     conn = get_connection()
-    data = [("header_1", h1), ("header_2", h2), ("footer_1", f1), ("footer_2", f2), ("footer_3", f3)]
+    data = [("header_1", h1), ("header_2", h2), ("footer_1", f1), ("footer_2", f2), ("footer_3", f3), ("paper_width", str(width)), ("invoice_prefix", prefix.strip().upper() or "INV")]
     conn.executemany("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", data)
     conn.commit()
     conn.close()
 
-def adjust_stock(service_id, log_type, qty, note, recorded_by):
+def adjust_stock(sid, log_type, qty, note="", recorded_by="admin"):
     conn = get_connection()
-    cur = conn.cursor()
-    if log_type == "MASUK":
-        cur.execute("UPDATE services SET stock = COALESCE(stock, 0) + ? WHERE id = ?", (qty, service_id))
-    else:
-        cur.execute("UPDATE services SET stock = COALESCE(stock, 0) - ? WHERE id = ?", (qty, service_id))
-    cur.execute(
-        "INSERT INTO stock_logs (service_id, type, qty, note, recorded_by) VALUES (?, ?, ?, ?, ?)",
-        (service_id, log_type, qty, note, recorded_by)
-    )
+    delta = qty if log_type == "MASUK" else -qty
+    conn.execute("UPDATE services SET stock = COALESCE(stock, 0) + ? WHERE id = ?", (delta, sid))
+    conn.execute("INSERT INTO stock_logs (service_id, type, qty, note, recorded_by) VALUES (?, ?, ?, ?, ?)", (sid, log_type, qty, note, recorded_by))
     conn.commit()
     conn.close()
 
 def get_retail_stock_summary():
     conn = get_connection()
-    items = conn.execute("SELECT * FROM services WHERE estimated_hours = 0 ORDER BY id ASC").fetchall()
-    result = []
+    items = conn.execute("SELECT id, name, unit, COALESCE(stock, 0) AS sisa_sistem FROM services WHERE estimated_hours = 0").fetchall()
+    res = []
     for it in items:
         sid = it["id"]
-        masuk = conn.execute("SELECT COALESCE(SUM(qty), 0) FROM stock_logs WHERE service_id = ? AND type = 'MASUK'", (sid,)).fetchone()
-        terjual = conn.execute("SELECT COALESCE(SUM(qty), 0) FROM stock_logs WHERE service_id = ? AND type = 'TERJUAL'", (sid,)).fetchone()
-        pakai = conn.execute("SELECT COALESCE(SUM(qty), 0) FROM stock_logs WHERE service_id = ? AND type = 'PAKAI_LAUNDRY'", (sid,)).fetchone()
-        result.append({
-            "id": sid,
-            "name": it["name"],
-            "unit": it["unit"],
-            "masuk": masuk,
-            "terjual": terjual,
-            "pakai": pakai,
-            "sisa_sistem": it["stock"] or 0
-        })
+        masuk = conn.execute("SELECT COALESCE(SUM(qty),0) FROM stock_logs WHERE service_id = ? AND type = 'MASUK'", (sid,)).fetchone()[0]
+        terjual = conn.execute("SELECT COALESCE(SUM(qty),0) FROM stock_logs WHERE service_id = ? AND type = 'TERJUAL'", (sid,)).fetchone()[0]
+        pakai = conn.execute("SELECT COALESCE(SUM(qty),0) FROM stock_logs WHERE service_id = ? AND type = 'PAKAI_LAUNDRY'", (sid,)).fetchone()[0]
+        res.append({"id": sid, "name": it["name"], "unit": it["unit"], "masuk": masuk, "terjual": terjual, "pakai": pakai, "sisa_sistem": it["sisa_sistem"]})
     conn.close()
-    return result
+    return res
+
+def get_report_by_date_range(start_date, end_date):
+    conn = get_connection()
+    txs = conn.execute("""
+        SELECT t.*, c.name AS customer_name, c.phone AS customer_phone, s.name AS service_name, s.unit
+        FROM transactions t
+        JOIN customers c ON t.customer_id = c.id
+        JOIN services s ON t.service_id = s.id
+        WHERE date(t.created_at) BETWEEN date(?) AND date(?)
+        ORDER BY t.id DESC
+    """, (start_date, end_date)).fetchall()
+
+    exps = conn.execute("""
+        SELECT * FROM expenses
+        WHERE date(created_at) BETWEEN date(?) AND date(?)
+        ORDER BY id DESC
+    """, (start_date, end_date)).fetchall()
+
+    omzet_kotor = conn.execute("""
+        SELECT COALESCE(SUM(total_amount),0) FROM transactions
+        WHERE date(created_at) BETWEEN date(?) AND date(?)
+    """, (start_date, end_date)).fetchone()[0]
+
+    omzet_tunai = conn.execute("""
+        SELECT COALESCE(SUM(total_amount),0) FROM transactions
+        WHERE payment_status='LUNAS'
+          AND date(created_at) BETWEEN date(?) AND date(?)
+          AND date(COALESCE(paid_at, created_at)) BETWEEN date(?) AND date(?)
+    """, (start_date, end_date, start_date, end_date)).fetchone()[0]
+
+    omzet_pelunasan = conn.execute("""
+        SELECT COALESCE(SUM(total_amount),0) FROM transactions
+        WHERE payment_status='LUNAS'
+          AND date(created_at) < date(?)
+          AND date(COALESCE(paid_at, created_at)) BETWEEN date(?) AND date(?)
+    """, (start_date, start_date, end_date)).fetchone()[0]
+
+    piu = conn.execute("""
+        SELECT COALESCE(SUM(total_amount),0) FROM transactions
+        WHERE payment_status!='LUNAS' AND date(created_at) BETWEEN date(?) AND date(?)
+    """, (start_date, end_date)).fetchone()[0]
+
+    exp = conn.execute("""
+        SELECT COALESCE(SUM(amount),0) FROM expenses
+        WHERE date(created_at) BETWEEN date(?) AND date(?)
+    """, (start_date, end_date)).fetchone()[0]
+
+    conn.close()
+    total_kas_masuk = omzet_tunai + omzet_pelunasan
+    return {
+        "txs": txs,
+        "exps": exps,
+        "summary": {
+            "omzet_kotor": omzet_kotor,
+            "omzet_tunai": omzet_tunai,
+            "omzet_pelunasan": omzet_pelunasan,
+            "piutang": piu,
+            "expense": exp,
+            "net_profit": total_kas_masuk - exp
+        }
+    }
+
+def edit_transaction_admin(inv, new_qty, new_pay_status, admin_user="admin"):
+    conn = get_connection()
+    cur = conn.cursor()
+    tx = cur.execute("""
+        SELECT t.*, s.price, s.estimated_hours
+        FROM transactions t JOIN services s ON t.service_id = s.id
+        WHERE t.invoice_code = ?
+    """, (inv,)).fetchone()
+    if tx:
+        old_qty = float(tx["weight_or_qty"])
+        new_qty = float(new_qty)
+        new_total = new_qty * float(tx["price"])
+        if tx["estimated_hours"] == 0 and new_qty != old_qty:
+            diff = old_qty - new_qty
+            cur.execute("UPDATE services SET stock = COALESCE(stock, 0) + ? WHERE id = ?", (diff, tx["service_id"]))
+            cur.execute("INSERT INTO stock_logs (service_id, type, qty, note, recorded_by) VALUES (?, ?, ?, ?, ?)",
+                        (tx["service_id"], "MASUK" if diff > 0 else "TERJUAL", abs(diff), f"Koreksi nota {inv}", admin_user))
+        paid_sql = ", paid_at = COALESCE(paid_at, CURRENT_TIMESTAMP)" if new_pay_status == "LUNAS" else ", paid_at = NULL"
+        cur.execute(f"UPDATE transactions SET weight_or_qty = ?, total_amount = ?, payment_status = ?{paid_sql} WHERE invoice_code = ?",
+                    (new_qty, new_total, new_pay_status, inv))
+        conn.commit()
+    conn.close()
+
+def delete_transaction_admin(inv, admin_user="admin"):
+    conn = get_connection()
+    cur = conn.cursor()
+    tx = cur.execute("""
+        SELECT t.*, s.estimated_hours
+        FROM transactions t JOIN services s ON t.service_id = s.id
+        WHERE t.invoice_code = ?
+    """, (inv,)).fetchone()
+    if tx:
+        if tx["estimated_hours"] == 0:
+            qty = float(tx["weight_or_qty"])
+            cur.execute("UPDATE services SET stock = COALESCE(stock, 0) + ? WHERE id = ?", (qty, tx["service_id"]))
+            cur.execute("INSERT INTO stock_logs (service_id, type, qty, note, recorded_by) VALUES (?, 'MASUK', ?, ?, ?)",
+                        (tx["service_id"], qty, f"Batal/Hapus nota {inv}", admin_user))
+        cur.execute("DELETE FROM transactions WHERE invoice_code = ?", (inv,))
+        conn.commit()
+    conn.close()
+
+def get_all_users():
+    conn = get_connection()
+    rows = conn.execute("SELECT id, username, role FROM users ORDER BY id ASC").fetchall()
+    conn.close()
+    return rows
+
+def update_user_password(uid, new_password):
+    conn = get_connection()
+    conn.execute("UPDATE users SET password = ? WHERE id = ?", (hash_pw(new_password), uid))
+    conn.commit()
+    conn.close()
+
+def delete_user(uid):
+    conn = get_connection()
+    user = conn.execute("SELECT username FROM users WHERE id = ?", (uid,)).fetchone()
+    if user and user["username"] != "admin":
+        conn.execute("DELETE FROM users WHERE id = ?", (uid,))
+        conn.commit()
+        conn.close()
+        return True
+    conn.close()
+    return False
+
+def edit_expense_admin(eid, title, category, amount):
+    conn = get_connection()
+    conn.execute("UPDATE expenses SET title = ?, category = ?, amount = ? WHERE id = ?", (title, category, amount, eid))
+    conn.commit()
+    conn.close()
+
+def delete_expense_admin(eid):
+    conn = get_connection()
+    conn.execute("DELETE FROM expenses WHERE id = ?", (eid,))
+    conn.commit()
+    conn.close()
+
+def get_stock_logs_by_date(start_date, end_date):
+    conn = get_connection()
+    rows = conn.execute("""
+        SELECT l.*, s.name AS service_name, s.unit
+        FROM stock_logs l
+        JOIN services s ON l.service_id = s.id
+        WHERE date(l.created_at) BETWEEN date(?) AND date(?)
+        ORDER BY l.id DESC
+    """, (start_date, end_date)).fetchall()
+    conn.close()
+    return rows
+
+def edit_stock_log_admin(lid, new_qty):
+    conn = get_connection()
+    cur = conn.cursor()
+    log = cur.execute("SELECT * FROM stock_logs WHERE id = ?", (lid,)).fetchone()
+    if log:
+        old_qty = float(log["qty"])
+        new_qty = float(new_qty)
+        diff = new_qty - old_qty
+        # Jika MASUK: stok bertambah (+diff); jika TERJUAL/PAKAI: stok berkurang (-diff)
+        stock_delta = diff if log["type"] == "MASUK" else -diff
+        cur.execute("UPDATE services SET stock = COALESCE(stock, 0) + ? WHERE id = ?", (stock_delta, log["service_id"]))
+        cur.execute("UPDATE stock_logs SET qty = ? WHERE id = ?", (new_qty, lid))
+        conn.commit()
+    conn.close()
+
+def delete_stock_log_admin(lid):
+    conn = get_connection()
+    cur = conn.cursor()
+    log = cur.execute("SELECT * FROM stock_logs WHERE id = ?", (lid,)).fetchone()
+    if log:
+        qty = float(log["qty"])
+        # Kembalikan stok ke kondisi sebelum log ini dicatat
+        stock_delta = -qty if log["type"] == "MASUK" else qty
+        cur.execute("UPDATE services SET stock = COALESCE(stock, 0) + ? WHERE id = ?", (stock_delta, log["service_id"]))
+        cur.execute("DELETE FROM stock_logs WHERE id = ?", (lid,))
+        conn.commit()
+    conn.close()
+
+def search_transactions_kasir(keyword="", month_filter="", status_filter="", limit=50):
+    conn = get_connection()
+    sql = """
+        SELECT t.*, c.name AS customer_name, c.phone AS customer_phone, s.name AS service_name, s.unit
+        FROM transactions t
+        JOIN customers c ON t.customer_id = c.id
+        JOIN services s ON t.service_id = s.id
+        WHERE 1=1
+    """
+    params = []
+    if keyword.strip():
+        kw = f"%{keyword.strip()}%"
+        sql += " AND (t.invoice_code LIKE ? OR c.name LIKE ?)"
+        params.extend([kw, kw])
+    if month_filter.strip():
+        sql += " AND strftime('%Y-%m', t.created_at) = ?"
+        params.append(month_filter.strip())
+    if status_filter.strip():
+        sql += " AND t.payment_status = ?"
+        params.append(status_filter.strip())
+    sql += " ORDER BY CASE WHEN t.payment_status != 'LUNAS' THEN 0 ELSE 1 END, t.id DESC LIMIT ?"
+    params.append(limit)
+    rows = conn.execute(sql, params).fetchall()
+    conn.close()
+    return rows
+
+def create_multi_transaction(inv, cid, items, total, pay_status, laundry_status, pay_method="CASH", pickup_date=None):
+    conn = get_connection()
+    paid_at = "CURRENT_TIMESTAMP" if pay_status == "LUNAS" else "NULL"
+    first = items[0]
+    total_qty = sum(float(i["qty"]) for i in items)
+    conn.execute(
+        f"INSERT INTO transactions (invoice_code, customer_id, service_id, weight_or_qty, total_amount, payment_status, laundry_status, paid_at, payment_method, pickup_date) VALUES (?, ?, ?, ?, ?, ?, ?, {paid_at}, ?, ?)",
+        (inv, cid, first["sid"], total_qty, total, pay_status, laundry_status, pay_method, pickup_date)
+    )
+    for it in items:
+        conn.execute(
+            "INSERT INTO transaction_items (invoice_code, service_id, qty, price, subtotal) VALUES (?, ?, ?, ?, ?)",
+            (inv, it["sid"], it["qty"], it["price"], it["subtotal"])
+        )
+    conn.commit()
+    conn.close()
+
+def get_transaction_items(inv):
+    conn = get_connection()
+    rows = conn.execute("""
+        SELECT ti.qty, ti.price, ti.subtotal, s.name AS service_name, s.unit
+        FROM transaction_items ti
+        JOIN services s ON ti.service_id = s.id
+        WHERE ti.invoice_code = ?
+        ORDER BY ti.id ASC
+    """, (inv,)).fetchall()
+    conn.close()
+    return rows

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Struk {{inv}}</title>
+<link rel="stylesheet" href="/static/style.css"></head>
+<body style="background:#1e293b;padding-top:20px">
+<div class="container" style="max-width:380px">
+  <div class="badge {{'badge-lunas' if is_lunas else 'badge-pending'}}" style="display:block;text-align:center;padding:10px;font-size:14px;margin-bottom:12px">
+    {{'✅ STATUS: LUNAS' if is_lunas else '⚠️ STATUS: BELUM LUNAS (PENDING)'}}
+  </div>
+  <div class="card" style="background:#ffffff;color:#000000;padding:14px">
+    <div style="text-align:center;margin-bottom:8px">
+      <img src="/static/logo_beach.png" alt="Logo" style="max-height:55px;width:auto" onerror="this.style.display='none'">
+    </div>
+    <pre id="rcpTop" style="font-family:monospace;font-size:13px;margin:0;white-space:pre-wrap">{{rcp.top}}</pre>
+    <div style="margin:10px 0 4px 0;padding:8px 4px;border-top:2px dashed #000;border-bottom:2px dashed #000;text-align:center">
+      <div id="rcpStatus" style="font-family:monospace;font-size:21px;font-weight:900;letter-spacing:1px">
+        {{rcp.status_big}}
+      </div>
+      {% if rcp.status_sub %}
+      <div style="font-family:monospace;font-size:12px;font-weight:bold;margin-top:4px">{{rcp.status_sub}}</div>
+      {% endif %}
+    </div>
+    <pre id="rcpBottom" style="font-family:monospace;font-size:13px;margin:0;white-space:pre-wrap">{{rcp.bottom}}</pre>
+    <textarea id="teksWA" style="display:none">{{rcp.full}}</textarea>
+  </div>
+  <button onclick="cetakRawBT()" class="btn btn-green" style="margin-bottom:8px">🖨️ Cetak Printer Bluetooth (RawBT)</button>
+  <button onclick="salinStruk()" class="btn btn-outline" style="color:#fff;margin-bottom:8px">📋 Salin Teks Struk (Kirim WA)</button>
+  <a href="/" class="btn" style="background:#475569">⬅️ Kembali ke Kasir</a>
+</div>
+<script>
+function cetakRawBT() {
+  const top = document.getElementById("rcpTop").innerText;
+  const status = document.getElementById("rcpStatus").innerText.trim();
+  const bottom = document.getElementById("rcpBottom").innerText;
+  // Perintah ESC/POS: Bold + Double Size untuk status LUNAS / BELUM LUNAS di printer thermal
+  const escBigOn = "\x1b\x61\x01\x1b\x45\x01\x1d\x21\x11";
+  const escBigOff = "\x1d\x21\x00\x1b\x45\x00\x1b\x61\x00";
+  const rawPayload = top + "\n\n" + escBigOn + status + escBigOff + "\n" + bottom;
+  window.location.href = "rawbt:base64," + btoa(unescape(encodeURIComponent(rawPayload)));
+}
+function salinStruk() {
+  navigator.clipboard.writeText(document.getElementById("teksWA").value);
+  alert("Struk berhasil disalin!");
+}
+</script></body></html>

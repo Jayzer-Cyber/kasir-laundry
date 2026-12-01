@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laundry Pro - Login</title>
+<link rel="stylesheet" href="/static/style.css"></head>
+<body style="display:flex;align-items:center;min-height:100vh;padding:16px">
+<div class="container" style="max-width:380px">
+  <div class="card" style="padding:24px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <span class="badge" style="font-size:11px">v2.0.0</span>
+      <button type="button" onclick="toggleTheme()" class="btn btn-outline" style="width:auto;padding:4px 10px;font-size:12px">🌓 Mode</button>
+    </div>
+    <div style="text-align:center;margin-bottom:16px">
+      <img src="/static/logo_beach.png" alt="Beach Laundry" style="max-width:210px;height:auto;margin-bottom:8px;border-radius:6px">
+      <h2 style="margin:4px 0">LAUNDRY PRO</h2>
+      <small style="color:var(--muted)">Sistem Kasir, Pembukuan & Stok</small>
+    </div>
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, m in msgs %}<div class="alert">{{m}}</div>{% endfor %}
+    {% endwith %}
+    <form method="post">
+      <input name="username" placeholder="Username" required>
+      <input type="password" name="password" placeholder="Password" required>
+      <button class="btn">Masuk</button>
+    </form>
+    <button type="button" onclick="cekUpdate()" class="btn btn-outline" style="margin-top:10px;font-size:12px">🔄 Cek Update Aplikasi</button>
+  </div>
+</div>
+<script>
+const t = localStorage.getItem("theme") || "light";
+const a = localStorage.getItem("accent") || "blue";
+document.documentElement.setAttribute("data-theme", t);
+document.documentElement.setAttribute("data-accent", a);
+function toggleTheme(){
+  const n = document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";
+  document.documentElement.setAttribute("data-theme", n); localStorage.setItem("theme", n);
+}
+function cekUpdate(){
+  fetch("/api/check-update").then(r=>r.json()).then(d=>{
+    if(d.update){ if(confirm("Versi baru "+d.version+" tersedia! Unduh sekarang?")) window.location.href = d.url; }
+    else alert("Aplikasi sudah versi terbaru ("+d.version+")");
+  });
+}
+</script></body></html>

@@ -30,6 +30,9 @@ def init_db():
     cur.execute("CREATE TABLE IF NOT EXISTS expenses (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, category TEXT NOT NULL, amount REAL NOT NULL, recorded_by TEXT DEFAULT 'admin', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)")
 
     safe_add_column(cur, "transactions", "paid_at DATETIME")
+    safe_add_column(cur, "transactions", "payment_method TEXT DEFAULT 'CASH'")
+    safe_add_column(cur, "transactions", "pickup_date TEXT")
+    cur.execute("CREATE TABLE IF NOT EXISTS transaction_items (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_code TEXT NOT NULL, service_id INTEGER NOT NULL, qty REAL NOT NULL, price REAL NOT NULL, subtotal REAL NOT NULL)")
     safe_add_column(cur, "expenses", "recorded_by TEXT DEFAULT 'admin'")
     safe_add_column(cur, "services", "stock REAL DEFAULT 0")
 
@@ -45,6 +48,7 @@ def init_db():
         ("Cuci Kering Lipat", "kg", 5000, 24),
         ("Setrika Saja", "kg", 5000, 24),
         ("Bedcover Besar", "pcs", 25000, 72),
+        ("Cuci Karpet", "m", 2000, 48),
         ("Isi Ulang Aqua Galon", "galon", 20000, 0),
         ("Gas LPG 3kg", "tabung", 22000, 0),
     ]
@@ -65,7 +69,8 @@ def init_settings():
         ("footer_1", "Terima Kasih Atas Kunjungan"),
         ("footer_2", "Simpan Struk Ini Sebagai"),
         ("footer_3", "Bukti Pengambilan"),
-        ("paper_width", "32")
+        ("paper_width", "32"),
+        ("invoice_prefix", "INV")
     ]
     for k, v in defaults:
         cur.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (k, v))

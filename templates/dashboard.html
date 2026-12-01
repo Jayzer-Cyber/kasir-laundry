@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laundry Pro - Kasir</title>
+<link rel="stylesheet" href="/static/style.css"></head>
+<body>
+<div class="topbar">
+  <div><b>🧺 {{user.username|upper}}</b> <small>({{user.role}})</small></div>
+  <div style="display:flex;gap:6px">
+    <button onclick="toggleTheme()" class="btn btn-sm" style="background:rgba(255,255,255,0.2)">🌓</button>
+    {% if user.role == 'ADMIN' %}<a href="/admin" class="btn btn-sm btn-amber">📊 Admin</a>{% endif %}
+    <a href="/logout" class="btn btn-sm btn-red">Keluar</a>
+  </div>
+</div>
+<div class="container">
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="alert">{{m}}</div>{% endfor %}
+  {% endwith %}
+
+  <div class="card">
+    <h3>1. Transaksi Baru (Multi-Item: Kiloan, Karpet, Satuan)</h3>
+    <form method="post" action="/transaksi">
+      <div class="row">
+        <input name="name" placeholder="Nama Pelanggan (kosong = Umum)">
+        <input name="phone" placeholder="No. WA (opsional)">
+      </div>
+      <div style="margin-bottom:4px"><small style="color:var(--muted)">Tanggal & Jam Pengambilan / Selesai:</small></div>
+      <input type="datetime-local" name="pickup_date" value="{{default_pickup}}">
+
+      <div id="itemList">
+        <div class="item-row" style="border:1px dashed var(--border);padding:8px;border-radius:10px;margin-bottom:8px">
+          <select name="service_id[]" class="srv-select" onchange="hitungTotal()" required style="margin-bottom:6px">
+            {% for s in services %}<option value="{{s.id}}" data-price="{{s.price}}">{{s.name}} - {{format_rupiah(s.price)}}/{{s.unit}}</option>{% endfor %}
+          </select>
+          <div class="row" style="margin:0;align-items:center">
+            <input type="number" step="0.1" name="qty[]" class="qty-input" oninput="hitungTotal()" placeholder="Berat / Jumlah" value="1" required style="margin:0">
+            <button type="button" onclick="hapusItem(this)" class="btn btn-sm btn-red" style="flex:0.3">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" onclick="tambahItem()" class="btn btn-sm btn-outline" style="width:100%;margin-bottom:10px">+ Tambah Item Layanan / Barang</button>
+
+      <div style="background:var(--input-bg);padding:10px;border-radius:10px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:13px;font-weight:bold">Estimasi Total:</span>
+        <span id="txtTotal" style="font-size:17px;font-weight:900;color:var(--accent)">Rp 0</span>
+      </div>
+
+      <div class="row">
+        <select name="payment_status">
+          <option value="LUNAS">LUNAS</option>
+          <option value="BELUM_LUNAS">BELUM LUNAS</option>
+        </select>
+        <select name="payment_method">
+          <option value="CASH">💵 CASH</option>
+          <option value="QRIS">📱 QRIS</option>
+        </select>
+      </div>
+      <button class="btn">Simpan & Cetak Struk</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>2. Kontrol Stok Galon & Gas</h3>
+    <table>
+      <thead><tr><th>Barang</th><th>Beli</th><th>Jual</th><th>Pakai</th><th>Sisa</th></tr></thead>
+      <tbody>{% for it in stock %}
+        <tr><td style="text-align:left">{{it.name}}</td><td>{{it.masuk}}</td><td>{{it.terjual}}</td><td>{{it.pakai}}</td><td><b>{{it.sisa_sistem}} {{it.unit}}</b></td></tr>
+      {% endfor %}</tbody>
+    </table>
+    <form method="post" action="/stok">
+      <div class="row">
+        <select name="service_id">{% for it in stock %}<option value="{{it.id}}">{{it.name}}</option>{% endfor %}</select>
+        <select name="aksi"><option value="MASUK">+ Beli / Restok</option><option value="PAKAI_LAUNDRY">- Pakai Gas Laundry</option></select>
+      </div>
+      <div class="row">
+        <input type="number" step="0.1" name="qty" placeholder="Jumlah" required>
+        <input type="number" name="biaya" placeholder="Biaya Beli Rp (opsional)">
+      </div>
+      <button class="btn btn-green">Update Stok</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>3. Catat Pengeluaran Kasir</h3>
+    <form method="post" action="/pengeluaran">
+      <input name="title" placeholder="Keterangan (misal: Beli Deterjen)" required>
+      <div class="row">
+        <select name="category"><option value="BAHAN_BAKU">Bahan Baku</option><option value="RESTOK_BARANG">Restok Barang</option><option value="OPERASIONAL">Operasional</option></select>
+        <input type="number" name="amount" placeholder="Nominal Rp" required>
+      </div>
+      <button class="btn btn-red">Simpan Pengeluaran</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>4. Cari Nota, Pelunasan & Cetak Ulang</h3>
+    <form method="get" action="/" style="margin-bottom:10px">
+      <div class="row">
+        <input name="q" value="{{q}}" placeholder="Cari No. Invoice / Nama Pelanggan...">
+      </div>
+      <div class="row">
+        <input type="month" name="bln" value="{{bln}}" title="Filter Bulan Order">
+        <select name="st">
+          <option value="" {{'selected' if st==''}}>Semua Status (Piutang Atas)</option>
+          <option value="BELUM_LUNAS" {{'selected' if st=='BELUM_LUNAS'}}>Hanya Belum Lunas (Piutang)</option>
+          <option value="LUNAS" {{'selected' if st=='LUNAS'}}>Hanya Lunas</option>
+        </select>
+      </div>
+      <div class="row">
+        <button class="btn btn-sm">🔍 Cari / Filter Nota</button>
+        {% if q or bln or st %}<a href="/" class="btn btn-sm btn-outline">Reset</a>{% endif %}
+      </div>
+    </form>
+    {% for t in txs %}
+    <div class="tx-item">
+      <div>
+        <div style="font-size:13px"><b>{{t.invoice_code}}</b> • {{t.customer_name}}
+          <span class="badge {{'badge-lunas' if t.payment_status=='LUNAS' else 'badge-pending'}}">{{t.payment_status}}{% if t.payment_status=='LUNAS' %} ({{t.payment_method or 'CASH'}}){% endif %}</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:3px">{{t.created_at[:10]}} • {{t.service_name}} ({{t.weight_or_qty}} {{t.unit}}) • <b>{{format_rupiah(t.total_amount)}}</b></div>
+      </div>
+      <form method="post" action="/update/{{t.invoice_code}}" style="display:flex;gap:5px">
+        {% if t.payment_status != 'LUNAS' %}
+          <select name="payment_method" style="width:72px;margin:0;padding:5px;font-size:11px"><option value="CASH">CASH</option><option value="QRIS">QRIS</option></select><button name="payment_status" value="LUNAS" class="btn btn-sm btn-green">Lunasi</button>
+        {% endif %}
+        <a href="/struk/{{t.invoice_code}}" class="btn btn-sm btn-outline">🖨️</a>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+<script>
+document.documentElement.setAttribute("data-theme", localStorage.getItem("theme") || "light");
+document.documentElement.setAttribute("data-accent", localStorage.getItem("accent") || "blue");
+function toggleTheme(){
+  const n = document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";
+  document.documentElement.setAttribute("data-theme", n); localStorage.setItem("theme", n);
+}
+
+function tambahItem(){
+  const list = document.getElementById("itemList");
+  const clone = list.firstElementChild.cloneNode(true);
+  clone.querySelector(".qty-input").value = "1";
+  list.appendChild(clone);
+  hitungTotal();
+}
+function hapusItem(btn){
+  const list = document.getElementById("itemList");
+  if(list.children.length > 1){
+    btn.closest(".item-row").remove();
+    hitungTotal();
+  }
+}
+function hitungTotal(){
+  let total = 0;
+  document.querySelectorAll(".item-row").forEach(row => {
+    const sel = row.querySelector(".srv-select");
+    const price = parseFloat(sel.options[sel.selectedIndex].getAttribute("data-price") || 0);
+    const qty = parseFloat(row.querySelector(".qty-input").value || 0);
+    total += price * qty;
+  });
+  document.getElementById("txtTotal").innerText = "Rp " + Math.round(total).toLocaleString("id-ID");
+}
+hitungTotal();
+</script></body></html>
