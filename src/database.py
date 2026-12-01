@@ -39,20 +39,18 @@ def init_db():
             ("kasir", hash_pw("kasir123"), "KASIR")
         ])
 
-    if cur.execute("SELECT COUNT(*) FROM services").fetchone() == 0:
-        cur.executemany("INSERT INTO services (name, unit, price, estimated_hours, stock) VALUES (?, ?, ?, ?, 0)", [
-            ("Cuci Komplit Reguler", "kg", 7000, 48),
-            ("Cuci Komplit Express", "kg", 12000, 6),
-            ("Cuci Kering Lipat", "kg", 5000, 24),
-            ("Setrika Saja", "kg", 5000, 24),
-            ("Bedcover Besar", "pcs", 25000, 72),
-            ("Isi Ulang Aqua Galon", "galon", 20000, 0),
-            ("Gas LPG 3kg", "tabung", 22000, 0),
-        ])
-    else:
-        for item in [("Isi Ulang Aqua Galon", "galon", 20000, 0), ("Gas LPG 3kg", "tabung", 22000, 0)]:
-            if not cur.execute("SELECT id FROM services WHERE name = ?", (item,)).fetchone():
-                cur.execute("INSERT INTO services (name, unit, price, estimated_hours, stock) VALUES (?, ?, ?, ?, 0)", item)
+    items = [
+        ("Cuci Komplit Reguler", "kg", 7000, 48),
+        ("Cuci Komplit Express", "kg", 12000, 6),
+        ("Cuci Kering Lipat", "kg", 5000, 24),
+        ("Setrika Saja", "kg", 5000, 24),
+        ("Bedcover Besar", "pcs", 25000, 72),
+        ("Isi Ulang Aqua Galon", "galon", 20000, 0),
+        ("Gas LPG 3kg", "tabung", 22000, 0),
+    ]
+    for name, unit, price, hours in items:
+        if not cur.execute("SELECT id FROM services WHERE name = ?", (name,)).fetchone():
+            cur.execute("INSERT INTO services (name, unit, price, estimated_hours, stock) VALUES (?, ?, ?, ?, 0)", (name, unit, price, hours))
 
     conn.commit()
     conn.close()
