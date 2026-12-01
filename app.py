@@ -10,7 +10,12 @@ if os.getenv("ANDROID_APP_DATA"):
     database.DB_DIR = os.getenv("ANDROID_APP_DATA")
     database.DB_PATH = os.path.join(database.DB_DIR, "laundry.db")
 
-app = Flask(__name__)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+app = Flask(
+    __name__,
+    template_folder=os.path.join(BASE_DIR, "templates"),
+    static_folder=os.path.join(BASE_DIR, "static"),
+)
 app.secret_key = "laundry_pro_webview_secret"
 CURRENT_VERSION = "v2.0.2"
 
