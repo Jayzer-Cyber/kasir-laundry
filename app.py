@@ -37,7 +37,7 @@ def inject_helpers():
 def check_update():
     try:
         ctx = ssl._create_unverified_context()
-        req = urllib.request.Request("https://github.com", headers={"User-Agent": "LaundryPro"})
+        req = urllib.request.Request("https://api.github.com/repos/Jayzer-Cyber/kasir-laundry/releases/latest", headers={"User-Agent": "LaundryPro"})
         with urllib.request.urlopen(req, timeout=6, context=ctx) as resp:
             data = json.loads(resp.read().decode())
             tag = data.get("tag_name", "")
