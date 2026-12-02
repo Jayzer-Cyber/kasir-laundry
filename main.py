@@ -103,7 +103,7 @@ def main(page: ft.Page):
 
     def on_nav(e):
         url = str(getattr(e, "data", None) or getattr(e, "url", None) or "")
-        if url.startswith("rawbt:") or url.startswith("whatsapp:") or url.endswith(".apk") or "github.com" in url or "wa.me" in url:
+        if url.startswith("rawbt:") or url.startswith("whatsapp:") or (url.endswith(".apk") or url.endswith(".db")) or "github.com" in url or "wa.me" in url:
             page.launch_url(url)
 
     def on_web_error(e):

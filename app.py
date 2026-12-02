@@ -1,9 +1,11 @@
+import shutil
+import sqlite3
 import os
 import json
 import ssl
 import urllib.request
 from datetime import datetime, timedelta
-from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
+from flask import Flask, render_template, send_file, request, redirect, url_for, session, flash, jsonify
 from src import database, models, services
 
 if os.getenv("ANDROID_APP_DATA"):
@@ -230,6 +232,54 @@ def admin_panel():
         elif act == "hapus_user":
             ok = models.delete_user(int(request.form["uid"]))
             flash("Akun berhasil dihapus!" if ok else "Akun admin utama tidak boleh dihapus!", "success" if ok else "danger")
+        elif act == "backup":
+            raw_name = request.form.get("backup_name", "").strip()
+            if not raw_name:
+                raw_name = f"backup_laundry_{datetime.now().strftime('%Y%m%d_%H%M')}"
+            safe_name = "".join(c for c in raw_name if c.isalnum() or c in ("-", "_", ".")).strip(".")
+            if not safe_name:
+                safe_name = "backup_laundry"
+            if not safe_name.endswith(".db"):
+                safe_name += ".db"
+            tmp_backup = os.path.join(database.DB_DIR, f"_tmp_{safe_name}")
+            src_conn = sqlite3.connect(database.DB_PATH)
+            dst_conn = sqlite3.connect(tmp_backup)
+            src_conn.backup(dst_conn)
+            dst_conn.close()
+            src_conn.close()
+            return send_file(tmp_backup, as_attachment=True, download_name=safe_name)
+        elif act == "restore":
+            up_file = request.files.get("db_file")
+            if not up_file or not up_file.filename:
+                flash("Pilih file backup (.db) terlebih dahulu!", "danger")
+            else:
+                tmp_restore = os.path.join(database.DB_DIR, "_tmp_restore.db")
+                up_file.save(tmp_restore)
+                try:
+                    test_conn = sqlite3.connect(tmp_restore)
+                    cur = test_conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='users'")
+                    valid = cur.fetchone() is not None
+                    test_conn.close()
+                    if not valid:
+                        os.remove(tmp_restore)
+                        flash("File tidak valid! Pastikan memilih file backup database Laundry Pro (.db).", "danger")
+                    else:
+                        shutil.move(tmp_restore, database.DB_PATH)
+                        database.init_db()
+                        database.init_settings()
+                        database.init_stock()
+                        flash("Database berhasil di-restore! Semua data telah dipulihkan.", "success")
+                except Exception as e:
+                    if os.path.exists(tmp_restore):
+                        os.remove(tmp_restore)
+                    flash(f"Gagal membaca file database: {e}", "danger")
+        elif act == "reset_db":
+            if os.path.exists(database.DB_PATH):
+                os.remove(database.DB_PATH)
+            database.init_db()
+            database.init_settings()
+            database.init_stock()
+            flash("Database berhasil di-reset ke kondisi awal (bersih)!", "success")
         return redirect(url_for("admin_panel"))
 
     today = datetime.now().strftime("%Y-%m-%d")

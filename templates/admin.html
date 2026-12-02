@@ -218,6 +218,35 @@
       </div>
     </form>
   </div>
+  <hr style="border:none;border-top:1px solid #cbd5e1;margin:16px 0;">
+  <h3>6. Backup, Restore & Reset Database</h3>
+  <div style="font-size:12px;color:#64748b;margin-bottom:10px;">
+    Simpan file backup ke folder Download/Drive agar tetap aman meskipun aplikasi di-uninstall.
+  </div>
+
+  <div style="font-weight:bold;font-size:13px;margin:8px 0 4px;">Simpan Backup Manual</div>
+  <form method="post">
+    <input type="hidden" name="act" value="backup">
+    <div class="row">
+      <input type="text" name="backup_name" placeholder="Nama file (cth: laundry_des2026)" required>
+      <button class="btn btn-green">Download .db</button>
+    </div>
+  </form>
+
+  <div style="font-weight:bold;font-size:13px;margin:12px 0 4px;">Restore dari File Backup (.db)</div>
+  <form method="post" enctype="multipart/form-data" onsubmit="return confirm('Data saat ini akan ditimpa oleh file backup yang dipilih. Lanjutkan?')">
+    <input type="hidden" name="act" value="restore">
+    <div class="row">
+      <input type="file" name="db_file" accept=".db,application/octet-stream" required style="font-size:12px;">
+      <button class="btn">Restore</button>
+    </div>
+  </form>
+
+  <div style="font-weight:bold;font-size:13px;margin:14px 0 4px;color:#dc2626;">Reset Semua Data</div>
+  <form method="post" onsubmit="return confirm('PERINGATAN: Seluruh transaksi, pelanggan, dan stok akan dihapus permanen! Yakin ingin reset database?')">
+    <input type="hidden" name="act" value="reset_db">
+    <button class="btn btn-red">Reset Database ke Awal</button>
+  </form>
 </div>
 <script>
 document.documentElement.setAttribute("data-theme", localStorage.getItem("theme") || "light");
