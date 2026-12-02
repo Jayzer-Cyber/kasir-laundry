@@ -19,7 +19,15 @@ app = Flask(
     static_folder=os.path.join(BASE_DIR, "static"),
 )
 app.secret_key = "laundry_pro_webview_secret"
-CURRENT_VERSION = "v2.0.2"
+def get_app_version():
+    try:
+        import tomllib
+        with open(os.path.join(BASE_DIR, "pyproject.toml"), "rb") as tf:
+            return "v" + tomllib.load(tf)["project"]["version"]
+    except Exception:
+        return "v2.0.6"
+
+CURRENT_VERSION = get_app_version()
 
 @app.context_processor
 def inject_helpers():
@@ -50,7 +58,7 @@ def login():
             session["user"] = {"username": user["username"], "role": user["role"]}
             return redirect(url_for("dashboard"))
         flash("Username atau password salah!", "danger")
-    return render_template("login.html")
+    return render_template("login.html", version=CURRENT_VERSION)
 
 @app.route("/logout")
 def logout():
