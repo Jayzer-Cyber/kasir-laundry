@@ -1,11 +1,34 @@
 import os
+import sys
 import socket
 import threading
 import time
 import traceback
+import flask.cli
 import flet as ft
 import flet_webview as ftwv
 import app as web_app
+
+# 1. Cegah crash "write() argument must be str, not bytes" pada runtime Android
+flask.cli.show_server_banner = lambda *args, **kwargs: None
+
+class SafeStream:
+    def __init__(self, stream):
+        self._stream = stream
+    def write(self, data):
+        if isinstance(data, bytes):
+            data = data.decode("utf-8", errors="replace")
+        if self._stream:
+            return self._stream.write(data)
+        return len(data)
+    def flush(self):
+        if self._stream and hasattr(self._stream, "flush"):
+            self._stream.flush()
+    def isatty(self):
+        return False
+
+sys.stdout = SafeStream(sys.stdout)
+sys.stderr = SafeStream(sys.stderr)
 
 PORT = 18080
 SERVER_ERROR = None
