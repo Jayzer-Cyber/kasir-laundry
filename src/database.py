@@ -38,7 +38,7 @@ def init_db():
 
     if cur.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         cur.executemany("INSERT INTO users (username, password, role) VALUES (?, ?, ?)", [
-            ("admin", hash_pw("admin123"), "ADMIN"),
+            ("admin", hash_pw("OwnerLP#2026"), "ADMIN"),
             ("kasir", hash_pw("kasir123"), "KASIR")
         ])
 

@@ -6,7 +6,7 @@ import ssl
 import urllib.request
 from datetime import datetime, timedelta
 from flask import Flask, render_template, send_file, request, redirect, url_for, session, flash, jsonify
-from src import database, models, services
+from src import database, models, services, license_guard
 
 if os.getenv("ANDROID_APP_DATA"):
     database.DB_DIR = os.getenv("ANDROID_APP_DATA")
@@ -47,6 +47,31 @@ def check_update():
         return jsonify({"update": False, "version": CURRENT_VERSION})
     except Exception:
         return jsonify({"update": False, "version": CURRENT_VERSION})
+
+@app.before_request
+def check_activation_gate():
+    allowed_endpoints = ("activate_app", "static", "check_update")
+    if request.endpoint in allowed_endpoints:
+        return None
+    ok, msg, _ = license_guard.check_license_status()
+    if not ok:
+        if request.endpoint != "activate_app":
+            flash(msg, "danger")
+        return redirect(url_for("activate_app"))
+
+@app.route("/activate", methods=["GET", "POST"])
+def activate_app():
+    ok, _, _ = license_guard.check_license_status()
+    if ok:
+        return redirect(url_for("login"))
+    if request.method == "POST":
+        voucher = request.form.get("voucher_code", "")
+        success, msg = license_guard.verify_and_activate(voucher)
+        if success:
+            flash(msg, "success")
+            return redirect(url_for("login"))
+        flash(msg, "danger")
+    return render_template("activate.html", device_id=license_guard.get_device_id(), version=CURRENT_VERSION)
 
 @app.route("/login", methods=["GET", "POST"])
 def login():

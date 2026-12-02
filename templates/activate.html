@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aktivasi Perangkat - Laundry Pro</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body style="display:flex;align-items:center;justify-content:center;min-height:100vh;padding:16px;">
+  <div class="card" style="max-width:400px;width:100%;text-align:center;">
+    <div style="font-size:12px;color:#64748b;margin-bottom:6px;">{{ version }} • Sistem Terkunci</div>
+    <h2 style="margin:4px 0 8px;color:#1976D2;">🔒 Aktivasi Laundry Pro</h2>
+    <p style="font-size:13px;color:#475569;margin-bottom:14px;">
+      Perangkat ini belum terdaftar. Kirimkan <b>Device ID</b> di bawah ini kepada Pemilik Aplikasi untuk mendapatkan <b>Kode Voucher Aktivasi</b>.
+    </p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }}" style="margin-bottom:12px;font-size:13px;">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div style="background:#f1f5f9;border:1.5px dashed #94a3b8;border-radius:10px;padding:12px;margin-bottom:14px;">
+      <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;">Device ID Perangkat Ini</div>
+      <div id="devIdText" style="font-size:20px;font-weight:bold;letter-spacing:1.5px;color:#0f172a;margin:6px 0;">{{ device_id }}</div>
+      <button type="button" onclick="copyDevId()" class="btn btn-sm" style="background:#334155;color:#fff;padding:5px 12px;font-size:12px;">
+        📋 Salin Device ID
+      </button>
+    </div>
+
+    <form method="post" action="{{ url_for('activate_app') }}">
+      <div style="text-align:left;font-size:12px;font-weight:bold;margin-bottom:4px;">Masukkan Kode Voucher</div>
+      <input type="text" name="voucher_code" placeholder="Contoh: PERM-XXXX-XXXX-XXXX" required
+             style="text-align:center;font-weight:bold;letter-spacing:1px;text-transform:uppercase;margin-bottom:12px;">
+      <button type="submit" class="btn btn-green" style="width:100%;padding:11px;font-size:14px;">
+        🔓 Aktifkan Aplikasi Sekarang
+      </button>
+    </form>
+  </div>
+
+  <script>
+    document.documentElement.setAttribute("data-theme", localStorage.getItem("theme") || "light");
+    function copyDevId() {
+      const txt = document.getElementById("devIdText").innerText;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(txt).then(() => alert("Device ID disalin: " + txt));
+      } else {
+        prompt("Salin Device ID berikut:", txt);
+      }
+    }
+  </script>
+</body>
+</html>
