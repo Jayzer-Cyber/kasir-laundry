@@ -9,7 +9,6 @@ import flet as ft
 import flet_webview as ftwv
 import app as web_app
 
-# 1. Cegah crash "write() argument must be str, not bytes" pada runtime Android
 flask.cli.show_server_banner = lambda *args, **kwargs: None
 
 class SafeStream:
@@ -77,7 +76,67 @@ def main(page: ft.Page):
     page.spacing = 0
     page.bgcolor = "#1976D2"
 
+    # 1. Tampilkan Logo Pembuka (Splash Screen) langsung saat app terbuka
+    splash = ft.SafeArea(
+        expand=True,
+        content=ft.Container(
+            expand=True,
+            bgcolor="#1976D2",
+            alignment=ft.alignment.Alignment(0, 0),
+            content=ft.Column(
+                alignment=ft.MainAxisAlignment.CENTER,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                spacing=14,
+                controls=[
+                    ft.Container(
+                        width=96,
+                        height=96,
+                        border_radius=48,
+                        bgcolor="#FFFFFF",
+                        alignment=ft.alignment.Alignment(0, 0),
+                        content=ft.Icon(
+                            ft.Icons.LOCAL_LAUNDRY_SERVICE_ROUNDED,
+                            size=54,
+                            color="#1976D2",
+                        ),
+                    ),
+                    ft.Text(
+                        "LAUNDRY PRO",
+                        size=26,
+                        weight=ft.FontWeight.BOLD,
+                        color="#FFFFFF",
+                    ),
+                    ft.Text(
+                        "Sistem Kasir, Pembukuan & Stok Offline",
+                        size=13,
+                        color="#DBEAFE",
+                    ),
+                    ft.Container(height=10),
+                    ft.ProgressBar(
+                        width=180,
+                        color="#FFFFFF",
+                        bgcolor="#1E40AF",
+                    ),
+                    ft.Text(
+                        "Menyiapkan sistem kasir...",
+                        size=11,
+                        color="#BFDBFE",
+                    ),
+                ],
+            ),
+        ),
+    )
+    page.add(splash)
+    page.update()
+
+    # 2. Jalankan server Flask sambil memberi jeda 0.9 detik agar logo terlihat mulus
+    t0 = time.time()
     ready = ensure_flask_ready()
+    elapsed = time.time() - t0
+    if elapsed < 0.9:
+        time.sleep(0.9 - elapsed)
+
+    page.controls.clear()
 
     if not ready:
         err_msg = SERVER_ERROR or f"Server Flask tidak merespons di port {PORT} setelah 10 detik."
@@ -99,11 +158,19 @@ def main(page: ft.Page):
                 expand=True,
             )
         )
+        page.update()
         return
 
     def on_nav(e):
         url = str(getattr(e, "data", None) or getattr(e, "url", None) or "")
-        if url.startswith("rawbt:") or url.startswith("whatsapp:") or (url.endswith(".apk") or url.endswith(".db")) or "github.com" in url or "wa.me" in url:
+        if (
+            url.startswith("rawbt:")
+            or url.startswith("whatsapp:")
+            or url.endswith(".apk")
+            or url.endswith(".db")
+            or "github.com" in url
+            or "wa.me" in url
+        ):
             page.launch_url(url)
 
     def on_web_error(e):
@@ -125,5 +192,6 @@ def main(page: ft.Page):
 
     page.on_app_lifecycle_state_change = on_lifecycle
     page.add(ft.SafeArea(content=wv, expand=True))
+    page.update()
 
 ft.run(main)
