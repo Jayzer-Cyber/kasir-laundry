@@ -191,6 +191,12 @@ def main(page: ft.Page):
         actions_alignment=ft.MainAxisAlignment.END,
     )
 
+    async def _exec_js_back(script_code):
+        try:
+            await wv.run_javascript(script_code)
+        except Exception:
+            pass
+
     def handle_back(e=None):
         if exit_dialog.open:
             close_exit_dialog()
@@ -218,8 +224,20 @@ def main(page: ft.Page):
                 modals.forEach(function(m) { if (m.tagName === 'DIALOG') m.close(); else m.style.display = 'none'; });
                 return;
             }
-            if (window.location.hash && window.location.hash.length > 1) {
-                window.history.back();
+            var h = window.location.hash || '';
+            if (h.startsWith('#laporan-')) {
+                sessionStorage.removeItem('admin_lap_sub');
+                history.replaceState({ adminTab: 0 }, '', window.location.pathname + '#menu-0');
+                if (typeof showLapHub === 'function') showLapHub();
+                else window.history.back();
+                return;
+            }
+            if (h.startsWith('#kasir-') || h.startsWith('#menu-') || sessionStorage.getItem('kasir_active_tab') !== null || sessionStorage.getItem('admin_active_tab') !== null) {
+                sessionStorage.removeItem('kasir_active_tab');
+                sessionStorage.removeItem('admin_active_tab');
+                history.replaceState(null, '', window.location.pathname);
+                if (typeof showHub === 'function') showHub();
+                else window.history.back();
                 return;
             }
             var path = window.location.pathname.replace(/\/+$/, '') || '/';
@@ -228,10 +246,7 @@ def main(page: ft.Page):
             }
         })();
         """
-        try:
-            wv.run_javascript(js_back)
-        except Exception:
-            pass
+        page.run_task(_exec_js_back, js_back)
 
     main_view = ft.View(
         route="/",
