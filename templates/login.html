@@ -35,28 +35,28 @@ function toggleTheme(){
   document.documentElement.setAttribute("data-theme", n); localStorage.setItem("theme", n);
 }
 function cekUpdate(){
-  fetch("/api/check-update").then(r=>r.json()).then(d=>{
-    if(d.update){
-      let box = document.getElementById("manual-update-box");
-      if(!box){
-        box = document.createElement("div");
-        box.id = "manual-update-box";
-        box.style.cssText = "margin-top:10px;text-align:center;";
-        document.querySelector("button[onclick='cekUpdate()']").insertAdjacentElement("afterend", box);
-      }
-      box.innerHTML = '<a href="'+d.url+'" target="_blank" rel="noopener" class="btn" style="display:block;background:#16a34a;color:#fff;text-decoration:none;font-size:13px;">⬇️ Unduh APK v'+d.version+' di Browser</a>';
-      if(confirm("Versi baru v"+d.version+" tersedia! Buka browser untuk mengunduh?")){
-        const a = document.createElement("a");
-        a.href = d.url;
-        a.target = "_blank";
-        a.rel = "noopener";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-      }
-    } else {
-      alert("Aplikasi sudah versi terbaru (v"+d.version+")");
-    }
-  });
+    fetch("/api/check-update").then(r=>r.json()).then(d=>{
+        if(d.update){
+            let box = document.getElementById("manual-update-box");
+            if(!box){
+                box = document.createElement("div");
+                box.id = "manual-update-box";
+                box.style.cssText = "margin-top:10px;text-align:center;";
+                document.querySelector("button[onclick='cekUpdate()']").insertAdjacentElement("afterend", box);
+            }
+            box.innerHTML = '<a href="'+d.url+'" target="_blank" rel="noopener" class="btn" style="display:block;background:#16a34a;color:#fff;text-decoration:none;font-size:13px;">⬇️ Unduh APK v'+d.version+' di Browser</a>';
+            if(confirm("Versi baru v"+d.version+" tersedia! Buka browser untuk mengunduh?")){
+                const a = document.createElement("a");
+                a.href = d.url;
+                a.target = "_blank";
+                a.rel = "noopener";
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            }
+        } else {
+            alert("Aplikasi sudah versi terbaru (v"+d.version+")");
+        }
+    });
 }
 </script></body></html>
