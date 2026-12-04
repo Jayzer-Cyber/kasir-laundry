@@ -191,14 +191,7 @@ def main(page: ft.Page):
         actions_alignment=ft.MainAxisAlignment.END,
     )
 
-    base_view = ft.View(route="/", padding=0, spacing=0, bgcolor="#1976D2", controls=[])
-    main_view = ft.View(route="/app", padding=0, spacing=0, controls=[ft.SafeArea(content=wv, expand=True)])
-
     def handle_back(e=None):
-        if main_view not in page.views:
-            page.views.append(main_view)
-            page.update()
-
         if exit_dialog.open:
             close_exit_dialog()
             return
@@ -240,10 +233,17 @@ def main(page: ft.Page):
         except Exception:
             pass
 
-    page.on_view_pop = handle_back
+    main_view = ft.View(
+        route="/",
+        padding=0,
+        spacing=0,
+        can_pop=False,
+        on_confirm_pop=handle_back,
+        controls=[ft.SafeArea(content=wv, expand=True)],
+    )
+
     page.on_app_lifecycle_state_change = on_lifecycle
     page.views.clear()
-    page.views.append(base_view)
     page.views.append(main_view)
     page.update()
 
