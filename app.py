@@ -21,11 +21,10 @@ app = Flask(
 app.secret_key = "laundry_pro_webview_secret"
 def get_app_version():
     try:
-        import tomllib
-        with open(os.path.join(BASE_DIR, "pyproject.toml"), "rb") as tf:
-            return "v" + tomllib.load(tf)["project"]["version"]
+        from src.version import APP_VERSION
+        return "v" + APP_VERSION.lstrip("v")
     except Exception:
-        return "v2.0.6"
+        return "v2.3.0"
 
 CURRENT_VERSION = get_app_version()
 

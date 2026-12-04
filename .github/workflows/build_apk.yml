@@ -12,6 +12,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Get App Version
+        id: ver
+        run: |
+          VER=$(python3 -c "from src.version import APP_VERSION; print(APP_VERSION)")
+          echo "version=$VER" >> $GITHUB_OUTPUT
       - name: Build APK
         id: build
         uses: flet-dev/flet-build-action@v1
@@ -23,14 +28,14 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KasirLaundry-APK
+          name: KasirLaundry-APK-${{ steps.ver.outputs.version }}
           path: ${{ steps.build.outputs.archive-path }}
           archive: false
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.1.${{ github.run_number }}
-          name: Update v2.1.${{ github.run_number }}
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: Laundry Pro v${{ steps.ver.outputs.version }}
           files: ${{ steps.build.outputs.archive-path }}/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
