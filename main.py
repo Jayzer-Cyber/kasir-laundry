@@ -187,15 +187,86 @@ def main(page: ft.Page):
                 if ensure_flask_ready():
                     wv.reload()
 
-    def handle_back(e=None):
+    current_url = {"val": f"http://127.0.0.1:{PORT}/"}
+    last_back_time = {"val": 0.0}
+
+    def close_exit_dialog(e=None):
+        exit_dialog.open = False
+        page.update()
+
+    def confirm_exit_app(e=None):
         try:
-            wv.go_back()
+            page.window.close()
         except Exception:
+            pass
+        os._exit(0)
+
+    exit_dialog = ft.AlertDialog(
+        modal=False,
+        title=ft.Text("Konfirmasi Keluar", weight=ft.FontWeight.BOLD),
+        content=ft.Text("Ingin menutup aplikasi?"),
+        actions=[
+            ft.TextButton("Batal", on_click=close_exit_dialog),
+            ft.ElevatedButton(
+                "OK",
+                bgcolor="#dc2626",
+                color="#ffffff",
+                on_click=confirm_exit_app,
+            ),
+        ],
+        actions_alignment=ft.MainAxisAlignment.END,
+    )
+    page.overlay.append(exit_dialog)
+
+    def track_page_ended(e):
+        u = str(getattr(e, "data", None) or getattr(e, "url", None) or "")
+        if u:
+            current_url["val"] = u
+
+    wv.on_page_ended = track_page_ended
+
+    def handle_back(e=None):
+        # 1. Jika popup keluar sedang terbuka, tekan Back lagi menutup popup
+        if exit_dialog.open:
+            exit_dialog.open = False
+            if len(page.views) < 2:
+                page.views.append(
+                    ft.View(route="/app", padding=0, spacing=0, controls=[ft.SafeArea(content=wv, expand=True)])
+                )
+            page.update()
+            return
+
+        # 2. Cek apakah sedang di halaman utama (/, /login, /activate) atau sub-halaman
+        u = current_url["val"].split("?")[0].rstrip("/")
+        root_urls = {
+            f"http://127.0.0.1:{PORT}",
+            f"http://127.0.0.1:{PORT}/login",
+            f"http://127.0.0.1:{PORT}/activate",
+        }
+        is_root = u in root_urls
+
+        if not is_root:
             try:
-                wv.run_javascript("if (window.history.length > 1) { window.history.back(); }")
+                wv.go_back()
             except Exception:
-                pass
-        # Pertahankan stack view agar tombol Back HP tetap tertangkap di dalam WebView
+                try:
+                    wv.run_javascript("if (window.history.length > 1) { window.history.back(); }")
+                except Exception:
+                    pass
+        else:
+            now = time.time()
+            if now - last_back_time["val"] <= 2.5:
+                last_back_time["val"] = 0.0
+                exit_dialog.open = True
+            else:
+                last_back_time["val"] = now
+                page.snack_bar = ft.SnackBar(
+                    content=ft.Text("Tekan Back sekali lagi untuk menutup aplikasi"),
+                    duration=2000,
+                )
+                page.snack_bar.open = True
+
+        # 3. Pertahankan stack view agar tombol Back HP tidak langsung menutup app
         if len(page.views) < 2:
             page.views.append(
                 ft.View(
