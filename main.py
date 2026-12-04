@@ -76,7 +76,6 @@ def main(page: ft.Page):
     page.spacing = 0
     page.bgcolor = "#1976D2"
 
-    # 1. Tampilkan Logo Pembuka (Splash Screen) langsung saat app terbuka
     splash = ft.SafeArea(
         expand=True,
         content=ft.Container(
@@ -92,33 +91,13 @@ def main(page: ft.Page):
                         width=230,
                         height=105,
                         alignment=ft.alignment.Alignment(0, 0),
-                        content=ft.Image(
-                            src="logo_beach_transparent.png",
-                            fit="contain",
-                        ),
+                        content=ft.Image(src="logo_beach_transparent.png", fit="contain"),
                     ),
-                    ft.Text(
-                        "BEACH LAUNDRY",
-                        size=26,
-                        weight=ft.FontWeight.BOLD,
-                        color="#FFFFFF",
-                    ),
-                    ft.Text(
-                        "Sistem Kasir, Pembukuan & Stok Offline",
-                        size=13,
-                        color="#DBEAFE",
-                    ),
+                    ft.Text("BEACH LAUNDRY", size=26, weight=ft.FontWeight.BOLD, color="#FFFFFF"),
+                    ft.Text("Sistem Kasir, Pembukuan & Stok Offline", size=13, color="#DBEAFE"),
                     ft.Container(height=10),
-                    ft.ProgressBar(
-                        width=180,
-                        color="#FFFFFF",
-                        bgcolor="#1E40AF",
-                    ),
-                    ft.Text(
-                        "Menyiapkan sistem kasir...",
-                        size=11,
-                        color="#BFDBFE",
-                    ),
+                    ft.ProgressBar(width=180, color="#FFFFFF", bgcolor="#1E40AF"),
+                    ft.Text("Menyiapkan sistem kasir...", size=11, color="#BFDBFE"),
                 ],
             ),
         ),
@@ -126,7 +105,6 @@ def main(page: ft.Page):
     page.add(splash)
     page.update()
 
-    # 2. Jalankan server Flask sambil memberi jeda 0.9 detik agar logo terlihat mulus
     t0 = time.time()
     ready = ensure_flask_ready()
     elapsed = time.time() - t0
@@ -139,6 +117,7 @@ def main(page: ft.Page):
         err_msg = SERVER_ERROR or f"Server Flask tidak merespons di port {PORT} setelah 10 detik."
         page.add(
             ft.SafeArea(
+                expand=True,
                 content=ft.Container(
                     padding=20,
                     expand=True,
@@ -151,7 +130,6 @@ def main(page: ft.Page):
                         ],
                     ),
                 ),
-                expand=True,
             )
         )
         page.update()
@@ -159,15 +137,7 @@ def main(page: ft.Page):
 
     def on_nav(e):
         url = str(getattr(e, "data", None) or getattr(e, "url", None) or "")
-        if (
-            url.startswith("rawbt:")
-            or url.startswith("whatsapp:")
-            or url.endswith(".apk")
-            or url.endswith(".db")
-            or url.endswith(".lpb")
-            or "github.com" in url
-            or "wa.me" in url
-        ):
+        if any(url.startswith(p) for p in ("rawbt:", "whatsapp:")) or any(url.endswith(ext) for ext in (".apk", ".db", ".lpb")) or "github.com" in url or "wa.me" in url:
             page.launch_url(url)
 
     def on_web_error(e):
@@ -183,11 +153,9 @@ def main(page: ft.Page):
 
     def on_lifecycle(e):
         if str(getattr(e, "data", "")).lower() == "resumed":
-            if not is_server_running():
-                if ensure_flask_ready():
-                    wv.reload()
+            if not is_server_running() and ensure_flask_ready():
+                wv.reload()
 
-    current_url = {"val": f"http://127.0.0.1:{PORT}/"}
     last_back_time = {"val": 0.0}
 
     def close_exit_dialog(e=None):
@@ -208,35 +176,21 @@ def main(page: ft.Page):
     exit_dialog = ft.AlertDialog(
         modal=False,
         title=ft.Text("Konfirmasi Keluar", weight=ft.FontWeight.BOLD),
-        content=ft.Text("Ingin menutup aplikasi?"),
+        content=ft.Text("Ingin menutup aplikasi Beach Laundry?"),
         actions=[
             ft.TextButton("Batal", on_click=close_exit_dialog),
-            ft.TextButton("OK", on_click=confirm_exit_app),
+            ft.TextButton("Keluar", on_click=confirm_exit_app),
         ],
         actions_alignment=ft.MainAxisAlignment.END,
     )
 
-    def track_page_ended(e):
-        u = str(getattr(e, "data", None) or getattr(e, "url", None) or "")
-        if u:
-            current_url["val"] = u
-
-    wv.on_page_ended = track_page_ended
-
-    main_view = ft.View(
-        route="/",
-        padding=0,
-        spacing=0,
-        controls=[ft.SafeArea(content=wv, expand=True)],
-    )
-
-    def ensure_main_view():
-        if len(page.views) == 0 or page.views[-1] != main_view:
-            page.views.clear()
-            page.views.append(main_view)
+    base_view = ft.View(route="/", padding=0, spacing=0, bgcolor="#1976D2", controls=[])
+    main_view = ft.View(route="/app", padding=0, spacing=0, controls=[ft.SafeArea(content=wv, expand=True)])
 
     def handle_back(e=None):
-        ensure_main_view()
+        if main_view not in page.views:
+            page.views.append(main_view)
+            page.update()
 
         if exit_dialog.open:
             close_exit_dialog()
@@ -257,26 +211,32 @@ def main(page: ft.Page):
                 page.update()
             return
 
-        u = current_url["val"].split("?")[0].rstrip("/")
-        root_urls = {
-            f"http://127.0.0.1:{PORT}",
-            f"http://127.0.0.1:{PORT}/login",
-            f"http://127.0.0.1:{PORT}/activate",
-        }
-        if u not in root_urls:
-            try:
-                wv.go_back()
-            except Exception:
-                try:
-                    wv.run_javascript("if (window.history.length > 1) { window.history.back(); }")
-                except Exception:
-                    pass
-
-        page.update()
+        js_back = """
+        (function() {
+            var modals = document.querySelectorAll('.modal[style*="display: block"], .modal[style*="display: flex"], dialog[open]');
+            if (modals.length > 0) {
+                modals.forEach(function(m) { if (m.tagName === 'DIALOG') m.close(); else m.style.display = 'none'; });
+                return;
+            }
+            if (window.location.hash && window.location.hash.length > 1) {
+                window.history.back();
+                return;
+            }
+            var path = window.location.pathname.replace(/\/+$/, '') || '/';
+            if (path !== '/' && path !== '/login' && path !== '/activate' && window.history.length > 1) {
+                window.history.back();
+            }
+        })();
+        """
+        try:
+            wv.run_javascript(js_back)
+        except Exception:
+            pass
 
     page.on_view_pop = handle_back
     page.on_app_lifecycle_state_change = on_lifecycle
     page.views.clear()
+    page.views.append(base_view)
     page.views.append(main_view)
     page.update()
 
