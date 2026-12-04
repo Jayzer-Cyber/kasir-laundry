@@ -37,20 +37,16 @@ def check_update():
     try:
         ctx = ssl._create_unverified_context()
         req = urllib.request.Request(
-            "https://github.comlaundry-pro-releases/releases/latest",
+            "https://github.com/Jayzer-Cyber/laundry-pro-releases/releases/latest",
             headers={"User-Agent": "Mozilla/5.0 (Linux; Android 13) LaundryPro"}
         )
         with urllib.request.urlopen(req, timeout=10, context=ctx) as resp:
-            final_url = resp.geturl()
-            tag = final_url.rstrip("/").split("/")[-1]
+            tag = resp.geturl().rstrip("/").split("/")[-1]
             if tag.startswith("v") and tag != CURRENT_VERSION:
-                apk_url = f"https://github.comlaundry-pro-releases/releases/download/{tag}/LaundryPro.apk"
-                return jsonify({"update": True, "version": tag, "url": apk_url})
+                return jsonify({"update": True, "version": tag, "url": f"https://github.com/Jayzer-Cyber/laundry-pro-releases/releases/download/{tag}/LaundryPro.apk"})
         return jsonify({"update": False, "version": CURRENT_VERSION})
     except Exception as e:
         return jsonify({"update": False, "version": CURRENT_VERSION, "error": str(e)})
-    except Exception:
-        return jsonify({"update": False, "version": CURRENT_VERSION})
 
 @app.before_request
 def check_activation_gate():
