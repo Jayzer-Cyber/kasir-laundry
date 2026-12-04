@@ -6,7 +6,7 @@ import ssl
 import urllib.request
 from datetime import datetime, timedelta
 from flask import Flask, render_template, send_file, request, redirect, url_for, session, flash, jsonify
-from src import database, models, services, license_guard
+from src import database, models, services, license_guard, backup_crypto
 
 if os.getenv("ANDROID_APP_DATA"):
     database.DB_DIR = os.getenv("ANDROID_APP_DATA")
@@ -101,9 +101,12 @@ def dashboard():
         "dashboard.html",
         user=session["user"],
         services=models.get_all_services(),
+        customers=models.get_all_customers(),
         q=q, bln=bln, st=st,
         txs=models.search_transactions_kasir(q, bln, st, 50),
         stock=models.get_retail_stock_summary(),
+        menus=models.get_kasir_menus(),
+        owner_wa=models.get_receipt_settings().get("owner_wa", ""),
         default_pickup=(datetime.now() + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M")
     )
 
@@ -112,12 +115,15 @@ def tambah_transaksi():
     if "user" not in session: return redirect(url_for("login"))
     sids = request.form.getlist("service_id[]")
     qtys = request.form.getlist("qty[]")
+    notes = request.form.getlist("note[]")
+    if len(notes) < len(sids):
+        notes += [""] * (len(sids) - len(notes))
     srvs = {s["id"]: s for s in models.get_all_services()}
 
     items = []
     total = 0.0
     all_retail = True
-    for sid_str, qty_str in zip(sids, qtys):
+    for sid_str, qty_str, note_str in zip(sids, qtys, notes):
         if not sid_str or not qty_str: continue
         sid = int(sid_str)
         qty = float(qty_str)
@@ -127,7 +133,7 @@ def tambah_transaksi():
         total += sub
         if sel["estimated_hours"] != 0:
             all_retail = False
-        items.append({"sid": sid, "qty": qty, "price": float(sel["price"]), "subtotal": sub, "is_retail": sel["estimated_hours"] == 0})
+        items.append({"sid": sid, "qty": qty, "price": float(sel["price"]), "subtotal": sub, "note": (note_str or "").strip(), "is_retail": sel["estimated_hours"] == 0})
 
     if not items:
         flash("Pilih minimal 1 item layanan/barang!", "danger")
@@ -138,10 +144,12 @@ def tambah_transaksi():
     pay = request.form["payment_status"]
     pm = request.form.get("payment_method", "CASH")
     pickup = request.form.get("pickup_date", "")
+    receipt_note = request.form.get("receipt_note", "").strip()
+    receipt_note = request.form.get("receipt_note", "").strip()
 
     cid = models.get_or_create_customer(name, phone)
     inv = services.generate_invoice_code()
-    models.create_multi_transaction(inv, cid, items, total, pay, "SELESAI" if all_retail else "ANTREAN", pm, pickup)
+    models.create_multi_transaction(inv, cid, items, total, pay, "SELESAI" if all_retail else "ANTREAN", pm, pickup, receipt_note)
 
     for it in items:
         if it["is_retail"]:
@@ -168,7 +176,7 @@ def struk(inv):
     rcp = services.build_thermal_receipt(
         tx["invoice_code"], tx["customer_name"], tx["service_name"],
         tx["weight_or_qty"], tx["unit"], tx["total_amount"],
-        tx["payment_status"], session["user"]["username"], tx["payment_method"], tx["paid_at"], tx["customer_phone"], tx["pickup_date"], models.get_transaction_items(inv)
+        tx["payment_status"], session["user"]["username"], tx["payment_method"], tx["paid_at"], tx["customer_phone"], tx["pickup_date"], models.get_transaction_items(inv), (tx["receipt_note"] if "receipt_note" in tx.keys() else "")
     )
     return render_template("struk.html", rcp=rcp, inv=inv, is_lunas=(tx["payment_status"] == "LUNAS"))
 
@@ -241,6 +249,25 @@ def admin_delete_stock():
     flash("Log stok dihapus & sisa stok dikembalikan!", "success")
     return redirect(url_for("admin_panel"))
 
+@app.route("/kasir/backup-file")
+def kasir_backup_file():
+    if "user" not in session:
+        return redirect(url_for("login"))
+    stamp = datetime.now().strftime("%Y%m%d_%H%M")
+    raw_tmp = os.path.join(database.DB_DIR, f"_raw_{stamp}.db")
+    enc_tmp = os.path.join(database.DB_DIR, f"_enc_{stamp}.lpb")
+    src_conn = sqlite3.connect(database.DB_PATH)
+    dst_conn = sqlite3.connect(raw_tmp)
+    src_conn.backup(dst_conn)
+    dst_conn.close()
+    src_conn.close()
+    with open(raw_tmp, "rb") as rf:
+        enc_data = backup_crypto.encrypt_bytes(rf.read())
+    os.remove(raw_tmp)
+    with open(enc_tmp, "wb") as ef:
+        ef.write(enc_data)
+    return send_file(enc_tmp, as_attachment=True, download_name=f"Backup_LaundryPro_{stamp}.lpb")
+
 @app.route("/admin", methods=["GET", "POST"])
 def admin_panel():
     if "user" not in session or session["user"]["role"] != "ADMIN":
@@ -253,6 +280,27 @@ def admin_panel():
         elif act == "paket":
             models.add_service(request.form["name"], request.form["unit"], float(request.form["price"]), int(request.form["hours"]))
             flash("Item baru ditambahkan!", "success")
+        elif act == "menu_kasir":
+            models.update_kasir_menus(
+                "m1" in request.form,
+                "m2" in request.form,
+                "m3" in request.form,
+                "m4" in request.form,
+                "m5" in request.form
+                )
+            flash("Tampilan menu kasir berhasil diperbarui!", "success")
+        elif act == "reset_invoice":
+            new_seri = (request.form.get("inv_series") or "A").strip().upper()
+            start_num = max(1, int(request.form.get("inv_start_num") or 1))
+            cfg_now = models.get_receipt_settings()
+            pref = (cfg_now.get("invoice_prefix") or "INV").strip().upper()
+            tgl_kode = datetime.now().strftime("%Y%m")
+            conn = database.get_connection()
+            conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('invoice_series', ?)", (new_seri,))
+            conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('invoice_next_num', ?)", (str(start_num),))
+            conn.commit()
+            conn.close()
+            flash(f"Penomoran nota diatur! Nota berikutnya: {pref}-{tgl_kode}-{new_seri}{start_num:03d}", "success")
         elif act == "struk":
             models.update_receipt_settings(request.form["h1"], request.form["h2"], request.form["f1"], request.form["f2"], request.form["f3"], request.form["width"], request.form.get("prefix", "INV"))
             flash("Setting kertas & teks struk disimpan!", "success")
@@ -265,6 +313,15 @@ def admin_panel():
         elif act == "hapus_user":
             ok = models.delete_user(int(request.form["uid"]))
             flash("Akun berhasil dihapus!" if ok else "Akun admin utama tidak boleh dihapus!", "success" if ok else "danger")
+        elif act == "save_owner_wa":
+            raw_wa = "".join(c for c in request.form.get("owner_wa", "") if c.isdigit())
+            if raw_wa.startswith("0"):
+                raw_wa = "62" + raw_wa[1:]
+            conn = database.get_connection()
+            conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('owner_wa', ?)", (raw_wa,))
+            conn.commit()
+            conn.close()
+            flash("Nomor WhatsApp Owner penerima backup berhasil disimpan!", "success")
         elif act == "backup":
             raw_name = request.form.get("backup_name", "").strip()
             if not raw_name:
@@ -287,7 +344,14 @@ def admin_panel():
                 flash("Pilih file backup (.db) terlebih dahulu!", "danger")
             else:
                 tmp_restore = os.path.join(database.DB_DIR, "_tmp_restore.db")
-                up_file.save(tmp_restore)
+                raw_uploaded = up_file.read()
+                try:
+                    decrypted_db = backup_crypto.decrypt_bytes(raw_uploaded)
+                except Exception as dec_err:
+                    flash(str(dec_err), "danger")
+                    return redirect(url_for("admin_panel"))
+                with open(tmp_restore, "wb") as wf:
+                    wf.write(decrypted_db)
                 try:
                     test_conn = sqlite3.connect(tmp_restore)
                     cur = test_conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='users'")
@@ -321,10 +385,13 @@ def admin_panel():
     end_date = request.args.get("end_date", today)
     rep = models.get_report_by_date_range(start_date, end_date)
     return render_template(
-        "admin.html", user=session["user"], start_date=start_date, end_date=end_date,
+        "admin.html", menus=models.get_kasir_menus(),
+        owner_wa=models.get_receipt_settings().get("owner_wa", ""), user=session["user"], start_date=start_date, end_date=end_date,
         summary=rep["summary"], report_txs=rep["txs"], expenses=rep["exps"],
-        services=models.get_all_services(), cfg=models.get_receipt_settings(),
-        users=models.get_all_users(), stock_logs=models.get_stock_logs_by_date(start_date, end_date)
+        services=models.get_all_services(),
+        customers=models.get_all_customers(), cfg=models.get_receipt_settings(),
+        users=models.get_all_users(),
+        customers_list=models.get_customers_summary(), stock_logs=models.get_stock_logs_by_date(start_date, end_date)
     )
 
 if __name__ == "__main__":

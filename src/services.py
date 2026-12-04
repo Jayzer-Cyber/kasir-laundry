@@ -6,21 +6,29 @@ from src.models import get_receipt_settings
 def generate_invoice_code():
     from src.database import get_connection
     cfg = get_receipt_settings()
-    prefix = (cfg.get("invoice_prefix") or "INV").strip().upper()
+    prefix = (cfg.get("invoice_prefix") or "INV").strip().upper().rstrip("-")
+    seri = (cfg.get("invoice_series") or "A").strip().upper()
     tgl_kode = datetime.now().strftime("%Y%m")
     base = f"{prefix}-{tgl_kode}-"
+
     conn = get_connection()
-    rows = conn.execute("SELECT invoice_code FROM transactions WHERE invoice_code LIKE ?", (base + "%",)).fetchall()
-    max_num = 0
-    for r in rows:
-        try:
-            num = int(r["invoice_code"].split("-")[-1])
-            if num > max_num:
-                max_num = num
-        except Exception:
-            pass
+    row = conn.execute("SELECT value FROM settings WHERE key = 'invoice_next_num'").fetchone()
+    if row and str(row["value"]).isdigit():
+        next_num = max(1, int(row["value"]))
+    else:
+        next_num = 1
+
+    while True:
+        code = f"{base}{seri}{next_num:03d}"
+        exists = conn.execute("SELECT 1 FROM transactions WHERE invoice_code = ?", (code,)).fetchone()
+        if not exists:
+            break
+        next_num += 1
+
+    conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('invoice_next_num', ?)", (str(next_num + 1),))
+    conn.commit()
     conn.close()
-    return f"{base}{max_num + 1:04d}" 
+    return code 
 
 def format_rupiah(amount):
     return f"Rp {int(amount):,}".replace(",", ".")
@@ -34,7 +42,7 @@ def format_tgl_indo(dt_str):
     except Exception:
         return str(dt_str)[:16]
 
-def build_thermal_receipt(inv, name, srv, qty, unit, total, pay, kasir, pay_method="CASH", paid_at=None, phone="", pickup_date=None, items=None):
+def build_thermal_receipt(inv, name, srv, qty, unit, total, pay, kasir, pay_method="CASH", paid_at=None, phone="", pickup_date=None, items=None, receipt_note=""):
     cfg = get_receipt_settings()
     try:
         w = int(cfg.get("paper_width", 32))
@@ -87,6 +95,12 @@ def build_thermal_receipt(inv, name, srv, qty, unit, total, pay, kasir, pay_meth
         top_lines.append(f"{srv}"[:w])
         top_lines.append(f"{qty} {unit} x {format_rupiah(total/qty)}"[:w])
 
+    note_flag = str(receipt_note or "").strip()
+    if note_flag in ("1", "2", "3"):
+        top_lines.append("Note :"[:w])
+        for _ in range(int(note_flag)):
+            top_lines.append("")
+
     top_lines.extend([
         dash,
         baris_total,
@@ -103,13 +117,10 @@ def build_thermal_receipt(inv, name, srv, qty, unit, total, pay, kasir, pay_meth
     status_sub = "" if is_lunas else "Harap lunasi saat pengambilan"[:w].center(w)
 
     bottom_lines = [
-        "",
-        "",
         "Paraf Customer:".center(w),
         "",
         "",
         "____________________".center(w),
-        "",
         eq,
     ]
     for k in ["footer_1", "footer_2", "footer_3"]:

@@ -71,7 +71,7 @@ def ensure_flask_ready():
     return is_server_running()
 
 def main(page: ft.Page):
-    page.title = "Laundry Pro"
+    page.title = "Beach Laundry"
     page.padding = 0
     page.spacing = 0
     page.bgcolor = "#1976D2"
@@ -89,19 +89,19 @@ def main(page: ft.Page):
                 spacing=14,
                 controls=[
                     ft.Container(
-                        width=96,
-                        height=96,
-                        border_radius=48,
+                        width=230,
+                        height=105,
+                        border_radius=16,
                         bgcolor="#FFFFFF",
+                        padding=12,
                         alignment=ft.alignment.Alignment(0, 0),
-                        content=ft.Icon(
-                            ft.Icons.LOCAL_LAUNDRY_SERVICE_ROUNDED,
-                            size=54,
-                            color="#1976D2",
+                        content=ft.Image(
+                            src="logo_beach_white.png",
+                            fit=ft.ImageFit.CONTAIN,
                         ),
                     ),
                     ft.Text(
-                        "LAUNDRY PRO",
+                        "BEACH LAUNDRY",
                         size=26,
                         weight=ft.FontWeight.BOLD,
                         color="#FFFFFF",
@@ -168,6 +168,7 @@ def main(page: ft.Page):
             or url.startswith("whatsapp:")
             or url.endswith(".apk")
             or url.endswith(".db")
+            or url.endswith(".lpb")
             or "github.com" in url
             or "wa.me" in url
         ):
@@ -194,4 +195,4 @@ def main(page: ft.Page):
     page.add(ft.SafeArea(content=wv, expand=True))
     page.update()
 
-ft.run(main)
+ft.run(main, assets_dir="static")

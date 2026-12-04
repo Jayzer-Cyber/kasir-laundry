@@ -32,7 +32,9 @@ def init_db():
     safe_add_column(cur, "transactions", "paid_at DATETIME")
     safe_add_column(cur, "transactions", "payment_method TEXT DEFAULT 'CASH'")
     safe_add_column(cur, "transactions", "pickup_date TEXT")
+    safe_add_column(cur, "transactions", "receipt_note TEXT DEFAULT ''")
     cur.execute("CREATE TABLE IF NOT EXISTS transaction_items (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_code TEXT NOT NULL, service_id INTEGER NOT NULL, qty REAL NOT NULL, price REAL NOT NULL, subtotal REAL NOT NULL)")
+    safe_add_column(cur, "transaction_items", "note TEXT DEFAULT ''")
     safe_add_column(cur, "expenses", "recorded_by TEXT DEFAULT 'admin'")
     safe_add_column(cur, "services", "stock REAL DEFAULT 0")
 

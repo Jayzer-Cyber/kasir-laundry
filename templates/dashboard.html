@@ -16,12 +16,20 @@
     {% for cat, m in msgs %}<div class="alert">{{m}}</div>{% endfor %}
   {% endwith %}
 
+  {% set ns = namespace(no=0) %}
+  {% if menus.m1 %}{% set ns.no = ns.no + 1 %}
   <div class="card">
-    <h3>1. Transaksi Baru (Multi-Item: Kiloan, Karpet, Satuan)</h3>
+    <h3>{{ns.no}}. Transaksi Baru (Multi-Item: Kiloan, Karpet, Satuan)</h3>
     <form method="post" action="/transaksi">
-      <div class="row">
-        <input name="name" placeholder="Nama Pelanggan (kosong = Umum)">
-        <input name="phone" placeholder="No. WA (opsional)">
+      <div class="row" style="position:relative">
+        <div style="flex:1;position:relative">
+          <input id="custName" name="name" oninput="filterPelanggan('name')" onfocus="filterPelanggan('name')" placeholder="Nama Pelanggan (kosong = Umum)" autocomplete="off" style="width:100%">
+          <div id="custDropdown" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--card,var(--input-bg,#1e293b));color:var(--text,inherit);border:1px solid var(--border,#cbd5e1);border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,0.22);max-height:180px;overflow-y:auto;z-index:1000"></div>
+        </div>
+        <div style="flex:1;position:relative">
+          <input id="custPhone" name="phone" oninput="filterPelanggan('phone')" onfocus="filterPelanggan('phone')" placeholder="No. WA (otomatis/opsional)" autocomplete="off" style="width:100%">
+          <div id="phoneDropdown" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--card,var(--input-bg,#1e293b));color:var(--text,inherit);border:1px solid var(--border,#cbd5e1);border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,0.22);max-height:180px;overflow-y:auto;z-index:1000"></div>
+        </div>
       </div>
       <div style="margin-bottom:4px"><small style="color:var(--muted)">Tanggal & Jam Pengambilan / Selesai:</small></div>
       <input type="datetime-local" name="pickup_date" value="{{default_pickup}}">
@@ -35,10 +43,20 @@
             <input type="number" step="0.1" name="qty[]" class="qty-input" oninput="hitungTotal()" placeholder="Berat / Jumlah" value="1" required style="margin:0">
             <button type="button" onclick="hapusItem(this)" class="btn btn-sm btn-red" style="flex:0.3">✕</button>
           </div>
+
         </div>
       </div>
 
       <button type="button" onclick="tambahItem()" class="btn btn-sm btn-outline" style="width:100%;margin-bottom:10px">+ Tambah Item Layanan / Barang</button>
+
+      <div style="margin-bottom:10px">
+        <select name="receipt_note" style="margin:0;font-size:13px">
+          <option value="">Note Struk: Tidak (Tidak tampil di struk)</option>
+          <option value="1">Note Struk: Ya (1 baris ruang kosong di atas Total)</option>
+          <option value="2">Note Struk: Ya (2 baris ruang kosong di atas Total)</option>
+          <option value="3">Note Struk: Ya (3 baris ruang kosong di atas Total)</option>
+        </select>
+      </div>
 
       <div style="background:var(--input-bg);padding:10px;border-radius:10px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center">
         <span style="font-size:13px;font-weight:bold">Estimasi Total:</span>
@@ -58,9 +76,11 @@
       <button class="btn">Simpan & Cetak Struk</button>
     </form>
   </div>
+  {% endif %}
 
+  {% if menus.m2 %}{% set ns.no = ns.no + 1 %}
   <div class="card">
-    <h3>2. Kontrol Stok Galon & Gas</h3>
+    <h3>{{ns.no}}. Kontrol Stok Galon & Gas</h3>
     <table>
       <thead><tr><th>Barang</th><th>Beli</th><th>Jual</th><th>Pakai</th><th>Sisa</th></tr></thead>
       <tbody>{% for it in stock %}
@@ -79,9 +99,11 @@
       <button class="btn btn-green">Update Stok</button>
     </form>
   </div>
+  {% endif %}
 
+  {% if menus.m3 %}{% set ns.no = ns.no + 1 %}
   <div class="card">
-    <h3>3. Catat Pengeluaran Kasir</h3>
+    <h3>{{ns.no}}. Catat Pengeluaran Kasir</h3>
     <form method="post" action="/pengeluaran">
       <input name="title" placeholder="Keterangan (misal: Beli Deterjen)" required>
       <div class="row">
@@ -91,9 +113,11 @@
       <button class="btn btn-red">Simpan Pengeluaran</button>
     </form>
   </div>
+  {% endif %}
 
+  {% if menus.m4 %}{% set ns.no = ns.no + 1 %}
   <div class="card">
-    <h3>4. Cari Nota, Pelunasan & Cetak Ulang</h3>
+    <h3>{{ns.no}}. Cari Nota, Pelunasan & Cetak Ulang</h3>
     <form method="get" action="/" style="margin-bottom:10px">
       <div class="row">
         <input name="q" value="{{q}}" placeholder="Cari No. Invoice / Nama Pelanggan...">
@@ -128,7 +152,60 @@
     </div>
     {% endfor %}
   </div>
+  {% endif %}
+  {% if menus.m5 %}{% set ns.no = ns.no + 1 %}
+  <div class="card">
+    <h3>{{ns.no}}. Kirim Backup Data ke WhatsApp Owner</h3>
+    <p style="font-size:12px;color:var(--muted);margin-top:-4px;margin-bottom:10px">
+      Kirim file database (<b>.lpb</b>) ke HP Owner agar bisa langsung dibuka/di-restore di aplikasi Admin.
+    </p>
+    {% if owner_wa %}
+      <div style="background:var(--input-bg);padding:8px 12px;border-radius:8px;font-size:12px;margin-bottom:10px">
+        📱 Tujuan WhatsApp Owner: <b>+{{owner_wa}}</b>
+      </div>
+      <button type="button" onclick="kirimBackupWA('{{owner_wa}}')" class="btn btn-green">📤 Kirim File Backup (.lpb) ke WhatsApp</button>
+      <div id="waBackupHint" style="display:none;margin-top:8px;font-size:12px;color:var(--accent);background:var(--input-bg);padding:8px;border-radius:8px"></div>
+    {% else %}
+      <div style="background:#fef3c7;color:#92400e;padding:10px;border-radius:8px;font-size:12px">
+        ⚠️ Nomor WhatsApp Owner belum diatur. Silakan minta Admin mengisinya di <b>Panel Admin → 6. Backup & Restore</b>.
+      </div>
+    {% endif %}
+  </div>
+  {% endif %}
 </div>
+<script>
+async function kirimBackupWA(waNumber) {
+  const hint = document.getElementById("waBackupHint");
+  const now = new Date();
+  const stamp = now.getFullYear() + String(now.getMonth()+1).padStart(2,'0') + String(now.getDate()).padStart(2,'0') + "_" + String(now.getHours()).padStart(2,'0') + String(now.getMinutes()).padStart(2,'0');
+  const fileName = "Backup_LaundryPro_" + stamp + ".lpb";
+  const pesan = encodeURIComponent("Halo Owner, berikut file backup database Laundry Pro (" + fileName + "). Silakan buka melalui menu Admin > Restore dari File Backup (.lpb).");
+
+  try {
+    const resp = await fetch("/kasir/backup-file");
+    const blob = await resp.blob();
+    const file = new File([blob], fileName, { type: "application/octet-stream" });
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        files: [file],
+        title: "Backup Database Laundry Pro",
+        text: "File backup database Laundry Pro (" + fileName + ")"
+      });
+      return;
+    }
+  } catch (e) {}
+
+  if (hint) {
+    hint.style.display = "block";
+    hint.innerHTML = "✅ File <b>" + fileName + "</b> sedang diunduh ke folder <b>Download</b>. Setelah WhatsApp terbuka, tekan ikon <b>Klip / Dokumen</b> lalu pilih file tersebut.";
+  }
+  window.location.href = "/kasir/backup-file";
+  setTimeout(function() {
+    window.location.href = "whatsapp://send?phone=" + waNumber + "&text=" + pesan;
+  }, 1500);
+}
+</script>
 <script>
 document.documentElement.setAttribute("data-theme", localStorage.getItem("theme") || "light");
 document.documentElement.setAttribute("data-accent", localStorage.getItem("accent") || "blue");
@@ -141,6 +218,7 @@ function tambahItem(){
   const list = document.getElementById("itemList");
   const clone = list.firstElementChild.cloneNode(true);
   clone.querySelector(".qty-input").value = "1";
+  if(clone.querySelector(".note-select")) clone.querySelector(".note-select").value = "";
   list.appendChild(clone);
   hitungTotal();
 }
@@ -162,4 +240,175 @@ function hitungTotal(){
   document.getElementById("txtTotal").innerText = "Rp " + Math.round(total).toLocaleString("id-ID");
 }
 hitungTotal();
-</script></body></html>
+</script>
+<style>
+  .floating-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1e293b;
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    z-index: 9999;
+    max-width: 90%;
+    text-align: center;
+    animation: fadeInOut 3.2s ease forwards;
+  }
+  @keyframes fadeInOut {
+    0% { opacity: 0; transform: translate(-50%, 15px); }
+    12% { opacity: 1; transform: translate(-50%, 0); }
+    85% { opacity: 1; transform: translate(-50%, 0); }
+    100% { opacity: 0; transform: translate(-50%, -10px); pointer-events: none; }
+  }
+</style>
+<script>
+(function() {
+  const key = "scroll_pos_" + window.location.pathname;
+  const savedY = sessionStorage.getItem(key);
+  if (savedY !== null) {
+    window.scrollTo(0, parseInt(savedY, 10));
+    sessionStorage.removeItem(key);
+  }
+
+  document.addEventListener("submit", function() {
+    sessionStorage.setItem(key, window.scrollY);
+  });
+
+  const alerts = document.querySelectorAll(".alert");
+  if (alerts.length > 0) {
+    const msg = Array.from(alerts).map(a => a.innerText.trim()).join(" | ");
+    const toast = document.createElement("div");
+    toast.className = "floating-toast";
+    toast.innerText = "✅ " + msg;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3300);
+  }
+})();
+</script>
+
+<script>
+const CUSTOMERS_DATA = [
+  {% for c in customers %}
+    { name: {{ c.name|tojson }}, phone: {{ (c.phone if c.phone and c.phone != '-' else '')|tojson }} },
+  {% endfor %}
+];
+
+function renderDropdown(box, matches, onSelect) {
+  box.innerHTML = "";
+  if (matches.length === 0) {
+    box.style.display = "none";
+    return;
+  }
+  matches.forEach(c => {
+    const item = document.createElement("div");
+    item.style.cssText = "padding:9px 12px;border-bottom:1px solid var(--border,#e2e8f0);cursor:pointer;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:6px";
+    const waText = c.phone ? c.phone : "Tanpa WA";
+    item.innerHTML = "<b style='color:var(--text,inherit)'>" + c.name + "</b><small style='color:var(--muted,#94a3b8)'>" + waText + "</small>";
+    item.onmousedown = function(e) {
+      e.preventDefault();
+      onSelect(c);
+    };
+    box.appendChild(item);
+  });
+  box.style.display = "block";
+}
+
+function filterPelanggan(source) {
+  const inpName = document.getElementById("custName");
+  const inpPhone = document.getElementById("custPhone");
+  const nameBox = document.getElementById("custDropdown");
+  const phoneBox = document.getElementById("phoneDropdown");
+  if (!inpName || !inpPhone) return;
+
+  if (source === "name") {
+    inpName.dataset.autoFilled = "";
+    if (phoneBox) phoneBox.style.display = "none";
+    const q = inpName.value.toLowerCase();
+    if (!q) {
+      if (nameBox) nameBox.style.display = "none";
+      if (inpPhone.dataset.autoFilled === "1") {
+        inpPhone.value = "";
+        inpPhone.dataset.autoFilled = "";
+      }
+      return;
+    }
+
+    const matches = CUSTOMERS_DATA.filter(c => c.name.toLowerCase().startsWith(q));
+    const exact = CUSTOMERS_DATA.find(c => c.name.toLowerCase() === q);
+
+    const phoneCanAuto = (!inpPhone.value || inpPhone.dataset.autoFilled === "1");
+    if (exact && phoneCanAuto) {
+      inpPhone.value = exact.phone;
+      inpPhone.dataset.autoFilled = "1";
+    } else if (!exact && inpPhone.dataset.autoFilled === "1") {
+      inpPhone.value = "";
+      inpPhone.dataset.autoFilled = "";
+    }
+
+    if (nameBox) {
+      const showList = (exact && matches.length === 1) ? [] : matches;
+      renderDropdown(nameBox, showList, c => {
+        inpName.value = c.name;
+        inpName.dataset.autoFilled = "";
+        inpPhone.value = c.phone;
+        inpPhone.dataset.autoFilled = "1";
+        nameBox.style.display = "none";
+      });
+    }
+  } else if (source === "phone") {
+    inpPhone.dataset.autoFilled = "";
+    if (nameBox) nameBox.style.display = "none";
+    const qPhone = inpPhone.value;
+    if (!qPhone) {
+      if (phoneBox) phoneBox.style.display = "none";
+      if (inpName.dataset.autoFilled === "1") {
+        inpName.value = "";
+        inpName.dataset.autoFilled = "";
+      }
+      return;
+    }
+
+    const matches = CUSTOMERS_DATA.filter(c => c.phone && c.phone.startsWith(qPhone));
+    const exact = CUSTOMERS_DATA.find(c => c.phone && c.phone === qPhone);
+
+    const nameCanAuto = (!inpName.value || inpName.dataset.autoFilled === "1");
+    if (exact && nameCanAuto) {
+      inpName.value = exact.name;
+      inpName.dataset.autoFilled = "1";
+    } else if (!exact && inpName.dataset.autoFilled === "1") {
+      inpName.value = "";
+      inpName.dataset.autoFilled = "";
+    }
+
+    if (phoneBox) {
+      const showList = (exact && matches.length === 1) ? [] : matches;
+      renderDropdown(phoneBox, showList, c => {
+        inpPhone.value = c.phone;
+        inpPhone.dataset.autoFilled = "";
+        inpName.value = c.name;
+        inpName.dataset.autoFilled = "1";
+        phoneBox.style.display = "none";
+      });
+    }
+  }
+}
+
+document.addEventListener("click", function(e) {
+  const nameBox = document.getElementById("custDropdown");
+  const phoneBox = document.getElementById("phoneDropdown");
+  const inpName = document.getElementById("custName");
+  const inpPhone = document.getElementById("custPhone");
+  if (nameBox && e.target !== inpName && !nameBox.contains(e.target)) {
+    nameBox.style.display = "none";
+  }
+  if (phoneBox && e.target !== inpPhone && !phoneBox.contains(e.target)) {
+    phoneBox.style.display = "none";
+  }
+});
+</script>
+</body></html>

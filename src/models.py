@@ -5,7 +5,7 @@ def authenticate_user(username, password):
     cur = conn.cursor()
     if cur.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         cur.executemany("INSERT INTO users (username, password, role) VALUES (?, ?, ?)", [
-            ("admin", hash_pw("admin123"), "ADMIN"),
+            ("admin", hash_pw("OwnerLP#2026"), "ADMIN"),
             ("kasir", hash_pw("kasir123"), "KASIR")
         ])
         conn.commit()
@@ -41,12 +41,40 @@ def add_service(name, unit, price, hours):
     conn.commit()
     conn.close()
 
+def get_customers_summary():
+    conn = get_connection()
+    rows = conn.execute("""
+        SELECT c.id, c.name, COALESCE(c.phone, '-') AS phone,
+               COUNT(t.id) AS total_tx
+        FROM customers c
+        LEFT JOIN transactions t ON t.customer_id = c.id
+        WHERE c.name NOT IN ('Pelanggan', 'Pembeli Umum')
+        GROUP BY c.id
+        ORDER BY c.name ASC
+    """).fetchall()
+    conn.close()
+    return rows
+
+def get_all_customers():
+    conn = get_connection()
+    rows = conn.execute("""
+        SELECT id, name, COALESCE(phone, '') AS phone
+        FROM customers
+        WHERE name NOT IN ('Pelanggan', 'Pembeli Umum')
+        ORDER BY name ASC
+    """).fetchall()
+    conn.close()
+    return rows
+
 def get_or_create_customer(name, phone):
     conn = get_connection()
     cur = conn.cursor()
-    row = cur.execute("SELECT id FROM customers WHERE name = ?", (name,)).fetchone()
+    row = cur.execute("SELECT id, COALESCE(phone, '') AS phone FROM customers WHERE LOWER(name) = LOWER(?)", (name,)).fetchone()
     if row:
-        cid = row[0]
+        cid = row["id"]
+        if phone and phone != "-" and phone != row["phone"]:
+            cur.execute("UPDATE customers SET phone = ? WHERE id = ?", (phone, cid))
+            conn.commit()
     else:
         cur.execute("INSERT INTO customers (name, phone) VALUES (?, ?)", (name, phone))
         cid = cur.lastrowid
@@ -56,9 +84,9 @@ def get_or_create_customer(name, phone):
 
 def create_transaction(inv, cid, sid, qty, total, pay_status, laundry_status, pay_method="CASH", pickup_date=None):
     conn = get_connection()
-    paid_at = "CURRENT_TIMESTAMP" if pay_status == "LUNAS" else "NULL"
+    paid_at = "datetime('now', 'localtime')" if pay_status == "LUNAS" else "NULL"
     conn.execute(
-        f"INSERT INTO transactions (invoice_code, customer_id, service_id, weight_or_qty, total_amount, payment_status, laundry_status, paid_at, payment_method, pickup_date) VALUES (?, ?, ?, ?, ?, ?, ?, {paid_at}, ?, ?)",
+        f"INSERT INTO transactions (invoice_code, customer_id, service_id, weight_or_qty, total_amount, payment_status, laundry_status, paid_at, payment_method, pickup_date, receipt_note) VALUES (?, ?, ?, ?, ?, ?, ?, {paid_at}, ?, ?, ?)",
         (inv, cid, sid, qty, total, pay_status, laundry_status, pay_method, pickup_date)
     )
     conn.commit()
@@ -95,7 +123,7 @@ def update_transaction_status(inv, laundry_status=None, payment_status=None, pay
     if payment_status:
         if payment_status == "LUNAS":
             pm = pay_method or "CASH"
-            conn.execute("UPDATE transactions SET payment_status = 'LUNAS', payment_method = ?, paid_at = COALESCE(paid_at, CURRENT_TIMESTAMP) WHERE invoice_code = ?", (pm, inv))
+            conn.execute("UPDATE transactions SET payment_status = 'LUNAS', payment_method = ?, paid_at = COALESCE(paid_at, datetime('now', 'localtime')) WHERE invoice_code = ?", (pm, inv))
         else:
             conn.execute("UPDATE transactions SET payment_status = ? WHERE invoice_code = ?", (payment_status, inv))
     conn.commit()
@@ -238,7 +266,7 @@ def edit_transaction_admin(inv, new_qty, new_pay_status, admin_user="admin"):
             cur.execute("UPDATE services SET stock = COALESCE(stock, 0) + ? WHERE id = ?", (diff, tx["service_id"]))
             cur.execute("INSERT INTO stock_logs (service_id, type, qty, note, recorded_by) VALUES (?, ?, ?, ?, ?)",
                         (tx["service_id"], "MASUK" if diff > 0 else "TERJUAL", abs(diff), f"Koreksi nota {inv}", admin_user))
-        paid_sql = ", paid_at = COALESCE(paid_at, CURRENT_TIMESTAMP)" if new_pay_status == "LUNAS" else ", paid_at = NULL"
+        paid_sql = ", paid_at = COALESCE(paid_at, datetime('now', 'localtime'))" if new_pay_status == "LUNAS" else ", paid_at = NULL"
         cur.execute(f"UPDATE transactions SET weight_or_qty = ?, total_amount = ?, payment_status = ?{paid_sql} WHERE invoice_code = ?",
                     (new_qty, new_total, new_pay_status, inv))
         conn.commit()
@@ -258,6 +286,7 @@ def delete_transaction_admin(inv, admin_user="admin"):
             cur.execute("UPDATE services SET stock = COALESCE(stock, 0) + ? WHERE id = ?", (qty, tx["service_id"]))
             cur.execute("INSERT INTO stock_logs (service_id, type, qty, note, recorded_by) VALUES (?, 'MASUK', ?, ?, ?)",
                         (tx["service_id"], qty, f"Batal/Hapus nota {inv}", admin_user))
+        cur.execute("DELETE FROM transaction_items WHERE invoice_code = ?", (inv,))
         cur.execute("DELETE FROM transactions WHERE invoice_code = ?", (inv,))
         conn.commit()
     conn.close()
@@ -363,19 +392,20 @@ def search_transactions_kasir(keyword="", month_filter="", status_filter="", lim
     conn.close()
     return rows
 
-def create_multi_transaction(inv, cid, items, total, pay_status, laundry_status, pay_method="CASH", pickup_date=None):
+def create_multi_transaction(inv, cid, items, total, pay_status, laundry_status, pay_method="CASH", pickup_date=None, receipt_note=""):
     conn = get_connection()
-    paid_at = "CURRENT_TIMESTAMP" if pay_status == "LUNAS" else "NULL"
+    paid_at = "datetime('now', 'localtime')" if pay_status == "LUNAS" else "NULL"
     first = items[0]
     total_qty = sum(float(i["qty"]) for i in items)
     conn.execute(
-        f"INSERT INTO transactions (invoice_code, customer_id, service_id, weight_or_qty, total_amount, payment_status, laundry_status, paid_at, payment_method, pickup_date) VALUES (?, ?, ?, ?, ?, ?, ?, {paid_at}, ?, ?)",
-        (inv, cid, first["sid"], total_qty, total, pay_status, laundry_status, pay_method, pickup_date)
+        f"INSERT INTO transactions (invoice_code, customer_id, service_id, weight_or_qty, total_amount, payment_status, laundry_status, paid_at, payment_method, pickup_date, receipt_note) VALUES (?, ?, ?, ?, ?, ?, ?, {paid_at}, ?, ?, ?)",
+        (inv, cid, first["sid"], total_qty, total, pay_status, laundry_status, pay_method, pickup_date, receipt_note)
     )
+    conn.execute("DELETE FROM transaction_items WHERE invoice_code = ?", (inv,))
     for it in items:
         conn.execute(
-            "INSERT INTO transaction_items (invoice_code, service_id, qty, price, subtotal) VALUES (?, ?, ?, ?, ?)",
-            (inv, it["sid"], it["qty"], it["price"], it["subtotal"])
+            "INSERT INTO transaction_items (invoice_code, service_id, qty, price, subtotal, note) VALUES (?, ?, ?, ?, ?, ?)",
+            (inv, it["sid"], it["qty"], it["price"], it["subtotal"], it.get("note", ""))
         )
     conn.commit()
     conn.close()
@@ -383,7 +413,7 @@ def create_multi_transaction(inv, cid, items, total, pay_status, laundry_status,
 def get_transaction_items(inv):
     conn = get_connection()
     rows = conn.execute("""
-        SELECT ti.qty, ti.price, ti.subtotal, s.name AS service_name, s.unit
+        SELECT ti.qty, ti.price, ti.subtotal, COALESCE(ti.note, '') AS note, s.name AS service_name, s.unit
         FROM transaction_items ti
         JOIN services s ON ti.service_id = s.id
         WHERE ti.invoice_code = ?
@@ -391,3 +421,22 @@ def get_transaction_items(inv):
     """, (inv,)).fetchall()
     conn.close()
     return rows
+
+
+def get_kasir_menus():
+    conn = get_connection()
+    rows = conn.execute("SELECT key, value FROM settings WHERE key LIKE 'show_menu_%'").fetchall()
+    conn.close()
+    res = {"m1": True, "m2": True, "m3": True, "m4": True, "m5": True}
+    for r in rows:
+        k = r["key"].replace("show_menu_", "m")
+        if k in res:
+            res[k] = (r["value"] == "1")
+    return res
+
+def update_kasir_menus(m1, m2, m3, m4, m5=True):
+    conn = get_connection()
+    for k, val in [("show_menu_1", m1), ("show_menu_2", m2), ("show_menu_3", m3), ("show_menu_4", m4), ("show_menu_5", m5)]:
+        conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (k, "1" if val else "0"))
+    conn.commit()
+    conn.close()

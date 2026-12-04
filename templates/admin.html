@@ -142,6 +142,30 @@
   </div>
 
   <div class="card">
+    <h3>Tampilan Menu Halaman Kasir</h3>
+    <p style="font-size:12px;color:var(--muted);margin-top:-4px;margin-bottom:10px">Pilih menu apa saja yang ditampilkan di halaman Kasir (nomor urut otomatis menyesuaikan):</p>
+    <form method="post">
+      <input type="hidden" name="act" value="menu_kasir">
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;cursor:pointer">
+        <input type="checkbox" name="m1" value="1" style="width:auto;margin:0" {{'checked' if menus.m1}}> Transaksi Baru (Multi-Item: Kiloan, Karpet, Satuan)
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;cursor:pointer">
+        <input type="checkbox" name="m2" value="1" style="width:auto;margin:0" {{'checked' if menus.m2}}> Kontrol Stok Galon & Gas
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;cursor:pointer">
+        <input type="checkbox" name="m3" value="1" style="width:auto;margin:0" {{'checked' if menus.m3}}> Catat Pengeluaran Kasir
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;cursor:pointer">
+        <input type="checkbox" name="m4" value="1" style="width:auto;margin:0" {{'checked' if menus.m4}}> Cari Nota, Pelunasan & Cetak Ulang
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px;cursor:pointer">
+        <input type="checkbox" name="m5" value="1" style="width:auto;margin:0" {{'checked' if menus.m5}}> Kirim Backup Data ke WhatsApp Owner
+      </label>
+      <button class="btn">Simpan Tampilan Menu Kasir</button>
+    </form>
+  </div>
+
+  <div class="card">
     <h3>3. Setting Kertas & Teks Struk</h3>
     <form method="post">
       <input type="hidden" name="act" value="struk">
@@ -156,6 +180,19 @@
       <input name="f2" value="{{cfg.footer_2}}" placeholder="Footer 2">
       <input name="f3" value="{{cfg.footer_3}}" placeholder="Footer 3">
       <button class="btn">Simpan Pengaturan Struk</button>
+    </form>
+      <hr style="border:none;border-top:1px solid var(--border,#cbd5e1);margin:14px 0;">
+    <div style="font-weight:bold;font-size:13px;margin-bottom:4px;">Atur / Reset Nomor Nota Berikutnya</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+      Format aktif: <b>{{(cfg.invoice_prefix or 'INV')}}-YYYYMM-{{(cfg.invoice_series or 'A')}}{{'%03d' % ((cfg.invoice_next_num or '1')|int)}}</b>
+    </div>
+    <form method="post">
+      <input type="hidden" name="act" value="reset_invoice">
+      <div class="row">
+        <input name="inv_series" value="{{cfg.invoice_series or 'A'}}" placeholder="Kode Seri Belakang (cth: A, B)" required>
+        <input type="number" min="1" name="inv_start_num" value="{{cfg.invoice_next_num or '1'}}" placeholder="Mulai Angka (cth: 1)" required>
+      </div>
+      <button class="btn btn-amber">Terapkan / Reset Nomor Nota</button>
     </form>
   </div>
 
@@ -218,11 +255,101 @@
       </div>
     </form>
   </div>
-  <hr style="border:none;border-top:1px solid #cbd5e1;margin:16px 0;">
-  <h3>6. Backup, Restore & Reset Database</h3>
+  <div class="card">
+    <details id="custDetails">
+      <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center">
+        <h3 style="margin:0">6. Data Pelanggan Terdaftar ({{customers_list|length}})</h3>
+        <span style="font-size:12px;color:var(--accent);font-weight:bold">▼ Buka / Tutup</span>
+      </summary>
+      <div style="margin-top:12px">
+        {% if customers_list %}
+        <input type="text" id="adminCustSearch" oninput="renderAdminCust(1)" placeholder="🔍 Cari nama atau nomor WA pelanggan..." style="margin-bottom:8px;font-size:12px">
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th style="text-align:left">Nama</th>
+                <th style="text-align:left">No. WA</th>
+                <th>Order</th>
+              </tr>
+            </thead>
+            <tbody id="adminCustBody"></tbody>
+          </table>
+        </div>
+        <div id="adminCustPager" style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px">
+          <button type="button" id="btnPrevCust" class="btn btn-sm btn-outline" style="width:auto;padding:5px 12px" onclick="changeCustPage(-1)">◀ Prev</button>
+          <span id="custPageInfo" style="color:var(--muted)">Hal 1 / 1</span>
+          <button type="button" id="btnNextCust" class="btn btn-sm btn-outline" style="width:auto;padding:5px 12px" onclick="changeCustPage(1)">Next ▶</button>
+        </div>
+        <script>
+          const ADMIN_CUSTOMERS = [
+            {% for c in customers_list %}
+              { name: {{ c.name|tojson }}, phone: {{ c.phone|tojson }}, tx: {{ c.total_tx }} },
+            {% endfor %}
+          ];
+          let custPage = 1;
+          const CUST_PER_PAGE = 10;
+
+          function renderAdminCust(page) {
+            const q = (document.getElementById("adminCustSearch")?.value || "").trim().toLowerCase();
+            const filtered = q
+              ? ADMIN_CUSTOMERS.filter(c => c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q))
+              : ADMIN_CUSTOMERS;
+
+            const totalPages = Math.max(1, Math.ceil(filtered.length / CUST_PER_PAGE));
+            custPage = Math.min(Math.max(1, page), totalPages);
+
+            const start = (custPage - 1) * CUST_PER_PAGE;
+            const slice = filtered.slice(start, start + CUST_PER_PAGE);
+
+            const tbody = document.getElementById("adminCustBody");
+            if (tbody) {
+              if (slice.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted);padding:10px">Pelanggan tidak ditemukan.</td></tr>';
+              } else {
+                tbody.innerHTML = slice.map((c, idx) =>
+                  '<tr><td>' + (start + idx + 1) + '</td><td style="text-align:left"><b>' + c.name + '</b></td><td style="text-align:left">' + c.phone + '</td><td>' + c.tx + 'x</td></tr>'
+                ).join("");
+              }
+            }
+
+            const info = document.getElementById("custPageInfo");
+            if (info) info.innerText = "Hal " + custPage + " / " + totalPages + " (" + filtered.length + " data)";
+
+            const btnPrev = document.getElementById("btnPrevCust");
+            const btnNext = document.getElementById("btnNextCust");
+            if (btnPrev) btnPrev.disabled = (custPage <= 1);
+            if (btnNext) btnNext.disabled = (custPage >= totalPages);
+          }
+
+          function changeCustPage(delta) {
+            renderAdminCust(custPage + delta);
+          }
+
+          renderAdminCust(1);
+        </script>
+        {% else %}
+        <div style="font-size:12px;color:var(--muted);padding:6px 0">Belum ada data pelanggan khusus yang tersimpan.</div>
+        {% endif %}
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h3>7. Backup, Restore & Reset Database</h3>
   <div style="font-size:12px;color:#64748b;margin-bottom:10px;">
     Simpan file backup ke folder Download/Drive agar tetap aman meskipun aplikasi di-uninstall.
   </div>
+
+  <div style="font-weight:bold;font-size:13px;margin:8px 0 4px;">Nomor WhatsApp Penerima Backup (Owner)</div>
+  <form method="post" style="margin-bottom:12px;">
+    <input type="hidden" name="act" value="save_owner_wa">
+    <div class="row">
+      <input type="tel" name="owner_wa" value="{{cfg.owner_wa or ''}}" placeholder="Contoh: 081234567890" required>
+      <button class="btn">Simpan No. WA</button>
+    </div>
+  </form>
 
   <div style="font-weight:bold;font-size:13px;margin:8px 0 4px;">Simpan Backup Manual</div>
   <form method="post">
@@ -233,11 +360,11 @@
     </div>
   </form>
 
-  <div style="font-weight:bold;font-size:13px;margin:12px 0 4px;">Restore dari File Backup (.db)</div>
+  <div style="font-weight:bold;font-size:13px;margin:12px 0 4px;">Restore dari File Backup (.lpb / .db)</div>
   <form method="post" enctype="multipart/form-data" onsubmit="return confirm('Data saat ini akan ditimpa oleh file backup yang dipilih. Lanjutkan?')">
     <input type="hidden" name="act" value="restore">
     <div class="row">
-      <input type="file" name="db_file" accept=".db,application/octet-stream" required style="font-size:12px;">
+      <input type="file" name="db_file" accept=".lpb,.db,application/octet-stream" required style="font-size:12px;">
       <button class="btn">Restore</button>
     </div>
   </form>
@@ -247,9 +374,60 @@
     <input type="hidden" name="act" value="reset_db">
     <button class="btn btn-red">Reset Database ke Awal</button>
   </form>
+  </div>
 </div>
 <script>
 document.documentElement.setAttribute("data-theme", localStorage.getItem("theme") || "light");
 document.documentElement.setAttribute("data-accent", localStorage.getItem("accent") || "blue");
 function setAccent(c){ localStorage.setItem("accent", c); document.documentElement.setAttribute("data-accent", c); alert("Warna tema diterapkan!"); }
-</script></body></html>
+</script>
+<style>
+  .floating-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1e293b;
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    z-index: 9999;
+    max-width: 90%;
+    text-align: center;
+    animation: fadeInOut 3.2s ease forwards;
+  }
+  @keyframes fadeInOut {
+    0% { opacity: 0; transform: translate(-50%, 15px); }
+    12% { opacity: 1; transform: translate(-50%, 0); }
+    85% { opacity: 1; transform: translate(-50%, 0); }
+    100% { opacity: 0; transform: translate(-50%, -10px); pointer-events: none; }
+  }
+</style>
+<script>
+(function() {
+  const key = "scroll_pos_" + window.location.pathname;
+  const savedY = sessionStorage.getItem(key);
+  if (savedY !== null) {
+    window.scrollTo(0, parseInt(savedY, 10));
+    sessionStorage.removeItem(key);
+  }
+
+  document.addEventListener("submit", function() {
+    sessionStorage.setItem(key, window.scrollY);
+  });
+
+  const alerts = document.querySelectorAll(".alert");
+  if (alerts.length > 0) {
+    const msg = Array.from(alerts).map(a => a.innerText.trim()).join(" | ");
+    const toast = document.createElement("div");
+    toast.className = "floating-toast";
+    toast.innerText = "✅ " + msg;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3300);
+  }
+})();
+</script>
+</body></html>

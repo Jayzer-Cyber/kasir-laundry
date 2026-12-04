@@ -43,7 +43,7 @@ def verify_and_activate(voucher_code: str):
         return False, "Format voucher tidak valid! Contoh: PERM-XXXX-XXXX-XXXX"
 
     plan = parts[0]
-    if plan not in ("PERM", "30D", "365D"):
+    if plan not in ("PERM", "2D", "30D", "365D"):
         return False, "Tipe paket voucher tidak dikenali!"
 
     dev_id = get_device_id()
@@ -55,6 +55,9 @@ def verify_and_activate(voucher_code: str):
     if plan == "PERM":
         exp_str = "PERMANENT"
         label = "Permanen (Seumur Hidup)"
+    elif plan == "2D":
+        exp_str = (now + timedelta(days=2)).strftime("%Y-%m-%d %H:%M:%S")
+        label = "Trial Aktif 2 Hari"
     elif plan == "30D":
         exp_str = (now + timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
         label = "Aktif 30 Hari"

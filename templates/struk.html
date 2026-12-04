@@ -7,20 +7,22 @@
   <div class="badge {{'badge-lunas' if is_lunas else 'badge-pending'}}" style="display:block;text-align:center;padding:10px;font-size:14px;margin-bottom:12px">
     {{'✅ STATUS: LUNAS' if is_lunas else '⚠️ STATUS: BELUM LUNAS (PENDING)'}}
   </div>
-  <div class="card" style="background:#ffffff;color:#000000;padding:14px">
-    <div style="text-align:center;margin-bottom:8px">
-      <img src="/static/logo_beach.png" alt="Logo" style="max-height:55px;width:auto" onerror="this.style.display='none'">
-    </div>
-    <pre id="rcpTop" style="font-family:monospace;font-size:13px;margin:0;white-space:pre-wrap">{{rcp.top}}</pre>
-    <div style="margin:10px 0 4px 0;padding:8px 4px;border-top:2px dashed #000;border-bottom:2px dashed #000;text-align:center">
-      <div id="rcpStatus" style="font-family:monospace;font-size:21px;font-weight:900;letter-spacing:1px">
-        {{rcp.status_big}}
+  <div class="card" style="background:#ffffff;color:#000000;padding:14px;text-align:center;overflow-x:auto">
+    <div style="display:inline-block;text-align:left;max-width:100%">
+      <div style="text-align:center;margin-bottom:8px">
+        <img src="/static/logo_beach.png" alt="Logo" style="max-height:55px;width:auto" onerror="this.style.display='none'">
       </div>
-      {% if rcp.status_sub %}
-      <div style="font-family:monospace;font-size:12px;font-weight:bold;margin-top:4px">{{rcp.status_sub}}</div>
-      {% endif %}
+      <pre id="rcpTop" style="font-family:'Courier New',Courier,monospace;font-size:13px;line-height:1.35;margin:0;white-space:pre">{{rcp.top}}</pre>
+      <div style="margin:10px 0 4px 0;padding:8px 4px;border-top:2px dashed #000;border-bottom:2px dashed #000;text-align:center">
+        <div id="rcpStatus" style="font-family:'Courier New',Courier,monospace;font-size:21px;font-weight:900;letter-spacing:1px">
+          {{rcp.status_big}}
+        </div>
+        {% if rcp.status_sub %}
+        <div style="font-family:'Courier New',Courier,monospace;font-size:12px;font-weight:bold;margin-top:4px">{{rcp.status_sub}}</div>
+        {% endif %}
+      </div>
+      <pre id="rcpBottom" style="font-family:'Courier New',Courier,monospace;font-size:13px;line-height:1.35;margin:0;white-space:pre">{{rcp.bottom}}</pre>
     </div>
-    <pre id="rcpBottom" style="font-family:monospace;font-size:13px;margin:0;white-space:pre-wrap">{{rcp.bottom}}</pre>
     <textarea id="teksWA" style="display:none">{{rcp.full}}</textarea>
   </div>
   <button onclick="cetakRawBT()" class="btn btn-green" style="margin-bottom:8px">🖨️ Cetak Printer Bluetooth (RawBT)</button>
