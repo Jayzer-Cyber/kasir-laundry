@@ -137,8 +137,15 @@ def main(page: ft.Page):
 
     def on_nav(e):
         url = str(getattr(e, "data", None) or getattr(e, "url", None) or "")
-        if any(url.startswith(p) for p in ("rawbt:", "whatsapp:")) or any(url.endswith(ext) for ext in (".apk", ".db", ".lpb")) or "github.com" in url or "wa.me" in url:
-            page.launch_url(url)
+        if (
+            any(url.startswith(p) for p in ("rawbt:", "whatsapp:"))
+            or any(ext in url.lower() for ext in (".apk", ".db", ".lpb"))
+            or any(dom in url.lower() for dom in ("github.com", "githubusercontent.com", "releases/download", "wa.me"))
+        ):
+            try:
+                page.launch_url(url, mode=ft.LaunchMode.EXTERNAL_APPLICATION)
+            except Exception:
+                page.launch_url(url)
 
     def on_web_error(e):
         if ensure_flask_ready():
