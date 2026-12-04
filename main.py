@@ -97,7 +97,7 @@ def main(page: ft.Page):
                         alignment=ft.alignment.Alignment(0, 0),
                         content=ft.Image(
                             src="logo_beach_white.png",
-                            fit=ft.ImageFit.CONTAIN,
+                            fit="contain",
                         ),
                     ),
                     ft.Text(
