@@ -25,7 +25,7 @@
     <div style="background:#f1f5f9;border:1.5px dashed #94a3b8;border-radius:10px;padding:12px;margin-bottom:14px;">
       <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;">Device ID Perangkat Ini</div>
       <div id="devIdText" style="font-size:20px;font-weight:bold;letter-spacing:1.5px;color:#0f172a;margin:6px 0;">{{ device_id }}</div>
-      <button type="button" onclick="copyDevId()" class="btn btn-sm" style="background:#334155;color:#fff;padding:5px 12px;font-size:12px;">
+      <button type="button" onclick="copyDevId()" class="btn btn-sm" style="background:#1d4ed8 !important;color:#ffffff !important;border:none;border-radius:8px;padding:7px 14px;font-size:12px;font-weight:bold;cursor:pointer;display:inline-block;width:auto;">
         📋 Salin Device ID
       </button>
     </div>
@@ -43,12 +43,24 @@
   <script>
     document.documentElement.setAttribute("data-theme", localStorage.getItem("theme") || "light");
     function copyDevId() {
-      const txt = document.getElementById("devIdText").innerText;
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(txt).then(() => alert("Device ID disalin: " + txt));
-      } else {
-        prompt("Salin Device ID berikut:", txt);
+      const txt = document.getElementById("devIdText").innerText.trim();
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        alert("Device ID berhasil disalin: " + txt);
+      } catch (e) {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(txt).then(() => alert("Device ID berhasil disalin: " + txt));
+        } else {
+          prompt("Salin Device ID berikut:", txt);
+        }
       }
+      document.body.removeChild(ta);
     }
   </script>
 </body>

@@ -187,8 +187,38 @@ def main(page: ft.Page):
                 if ensure_flask_ready():
                     wv.reload()
 
+    def handle_back(e=None):
+        try:
+            wv.go_back()
+        except Exception:
+            try:
+                wv.run_javascript("if (window.history.length > 1) { window.history.back(); }")
+            except Exception:
+                pass
+        # Pertahankan stack view agar tombol Back HP tetap tertangkap di dalam WebView
+        if len(page.views) < 2:
+            page.views.append(
+                ft.View(
+                    route="/app",
+                    padding=0,
+                    spacing=0,
+                    controls=[ft.SafeArea(content=wv, expand=True)],
+                )
+            )
+        page.update()
+
+    page.on_view_pop = handle_back
     page.on_app_lifecycle_state_change = on_lifecycle
-    page.add(ft.SafeArea(content=wv, expand=True))
+    page.views.clear()
+    page.views.append(ft.View(route="/base", padding=0, spacing=0, controls=[]))
+    page.views.append(
+        ft.View(
+            route="/app",
+            padding=0,
+            spacing=0,
+            controls=[ft.SafeArea(content=wv, expand=True)],
+        )
+    )
     page.update()
 
 ft.run(main, assets_dir="assets")
