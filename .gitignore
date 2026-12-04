@@ -3,3 +3,7 @@ __pycache__/
 data/laundry.db
 data/.device_uid
 flet_backup.py
+
+data/*.db
+data/*.lpb
+_preview_*.html
