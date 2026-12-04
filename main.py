@@ -236,37 +236,32 @@ def main(page: ft.Page):
             page.update()
             return
 
-        # 2. Cek apakah sedang di halaman utama (/, /login, /activate) atau sub-halaman
-        u = current_url["val"].split("?")[0].rstrip("/")
-        root_urls = {
-            f"http://127.0.0.1:{PORT}",
-            f"http://127.0.0.1:{PORT}/login",
-            f"http://127.0.0.1:{PORT}/activate",
-        }
-        is_root = u in root_urls
+        now = time.time()
+        elapsed = now - last_back_time["val"]
+        last_back_time["val"] = now
 
-        if not is_root:
-            try:
-                wv.go_back()
-            except Exception:
-                try:
-                    wv.run_javascript("if (window.history.length > 1) { window.history.back(); }")
-                except Exception:
-                    pass
+        # 2. Jika ditekan cepat 2x berturut-turut (<= 0.6 detik), munculkan popup konfirmasi keluar
+        if elapsed <= 0.6:
+            last_back_time["val"] = 0.0
+            exit_dialog.open = True
         else:
-            now = time.time()
-            if now - last_back_time["val"] <= 2.5:
-                last_back_time["val"] = 0.0
-                exit_dialog.open = True
-            else:
-                last_back_time["val"] = now
-                page.snack_bar = ft.SnackBar(
-                    content=ft.Text("Tekan Back sekali lagi untuk menutup aplikasi"),
-                    duration=2000,
-                )
-                page.snack_bar.open = True
+            # 3. Tekan Back normal: kembali ke halaman/menu sebelumnya jika bukan halaman utama
+            u = current_url["val"].split("?")[0].rstrip("/")
+            root_urls = {
+                f"http://127.0.0.1:{PORT}",
+                f"http://127.0.0.1:{PORT}/login",
+                f"http://127.0.0.1:{PORT}/activate",
+            }
+            if u not in root_urls:
+                try:
+                    wv.go_back()
+                except Exception:
+                    try:
+                        wv.run_javascript("if (window.history.length > 1) { window.history.back(); }")
+                    except Exception:
+                        pass
 
-        # 3. Pertahankan stack view agar tombol Back HP tidak langsung menutup app
+        # 4. Pertahankan stack view agar tombol Back HP tidak langsung menutup app
         if len(page.views) < 2:
             page.views.append(
                 ft.View(
