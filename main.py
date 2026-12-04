@@ -192,6 +192,10 @@ def main(page: ft.Page):
 
     def close_exit_dialog(e=None):
         exit_dialog.open = False
+        try:
+            page.pop_dialog()
+        except Exception:
+            pass
         page.update()
 
     def confirm_exit_app(e=None):
@@ -211,7 +215,6 @@ def main(page: ft.Page):
         ],
         actions_alignment=ft.MainAxisAlignment.END,
     )
-    page.overlay.append(exit_dialog)
 
     def track_page_ended(e):
         u = str(getattr(e, "data", None) or getattr(e, "url", None) or "")
@@ -220,66 +223,61 @@ def main(page: ft.Page):
 
     wv.on_page_ended = track_page_ended
 
+    main_view = ft.View(
+        route="/",
+        padding=0,
+        spacing=0,
+        controls=[ft.SafeArea(content=wv, expand=True)],
+    )
+
+    def ensure_main_view():
+        if len(page.views) == 0 or page.views[-1] != main_view:
+            page.views.clear()
+            page.views.append(main_view)
+
     def handle_back(e=None):
-        # 1. Jika popup keluar sedang terbuka, tekan Back lagi menutup popup
+        ensure_main_view()
+
         if exit_dialog.open:
-            exit_dialog.open = False
-            if len(page.views) < 2:
-                page.views.append(
-                    ft.View(route="/app", padding=0, spacing=0, controls=[ft.SafeArea(content=wv, expand=True)])
-                )
-            page.update()
+            close_exit_dialog()
             return
 
         now = time.time()
         elapsed = now - last_back_time["val"]
         last_back_time["val"] = now
 
-        # 2. Jika ditekan cepat 2x berturut-turut (<= 0.6 detik), munculkan popup konfirmasi keluar
         if elapsed <= 0.6:
             last_back_time["val"] = 0.0
             exit_dialog.open = True
-        else:
-            # 3. Tekan Back normal: kembali ke halaman/menu sebelumnya jika bukan halaman utama
-            u = current_url["val"].split("?")[0].rstrip("/")
-            root_urls = {
-                f"http://127.0.0.1:{PORT}",
-                f"http://127.0.0.1:{PORT}/login",
-                f"http://127.0.0.1:{PORT}/activate",
-            }
-            if u not in root_urls:
-                try:
-                    wv.go_back()
-                except Exception:
-                    try:
-                        wv.run_javascript("if (window.history.length > 1) { window.history.back(); }")
-                    except Exception:
-                        pass
+            try:
+                page.show_dialog(exit_dialog)
+            except Exception:
+                if exit_dialog not in page.overlay:
+                    page.overlay.append(exit_dialog)
+                page.update()
+            return
 
-        # 4. Pertahankan stack view agar tombol Back HP tidak langsung menutup app
-        if len(page.views) < 2:
-            page.views.append(
-                ft.View(
-                    route="/app",
-                    padding=0,
-                    spacing=0,
-                    controls=[ft.SafeArea(content=wv, expand=True)],
-                )
-            )
+        u = current_url["val"].split("?")[0].rstrip("/")
+        root_urls = {
+            f"http://127.0.0.1:{PORT}",
+            f"http://127.0.0.1:{PORT}/login",
+            f"http://127.0.0.1:{PORT}/activate",
+        }
+        if u not in root_urls:
+            try:
+                wv.go_back()
+            except Exception:
+                try:
+                    wv.run_javascript("if (window.history.length > 1) { window.history.back(); }")
+                except Exception:
+                    pass
+
         page.update()
 
     page.on_view_pop = handle_back
     page.on_app_lifecycle_state_change = on_lifecycle
     page.views.clear()
-    page.views.append(ft.View(route="/base", padding=0, spacing=0, controls=[]))
-    page.views.append(
-        ft.View(
-            route="/app",
-            padding=0,
-            spacing=0,
-            controls=[ft.SafeArea(content=wv, expand=True)],
-        )
-    )
+    page.views.append(main_view)
     page.update()
 
 ft.run(main, assets_dir="assets")
