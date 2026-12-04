@@ -267,6 +267,36 @@ def kasir_backup_file():
         ef.write(enc_data)
     return send_file(enc_tmp, as_attachment=True, download_name=f"Backup_LaundryPro_{stamp}.lpb")
 
+@app.route("/admin/customer/edit", methods=["POST"])
+def admin_edit_customer():
+    if "user" not in session or session["user"]["role"] != "ADMIN":
+        return redirect(url_for("dashboard"))
+    old_name = (request.form.get("old_name") or "").strip()
+    old_phone = (request.form.get("old_phone") or "").strip()
+    new_name = (request.form.get("new_name") or "").strip()
+    new_phone = (request.form.get("new_phone") or "").strip()
+    if new_name:
+        conn = database.get_connection()
+        conn.execute("UPDATE customers SET name = ?, phone = ? WHERE name = ? AND phone = ?", (new_name, new_phone, old_name, old_phone))
+        conn.execute("UPDATE transactions SET customer_name = ?, customer_phone = ? WHERE customer_name = ? AND customer_phone = ?", (new_name, new_phone, old_name, old_phone))
+        conn.commit()
+        conn.close()
+        flash(f"Data pelanggan {new_name} diperbarui!", "success")
+    return redirect(url_for("admin_panel"))
+
+@app.route("/admin/customer/delete", methods=["POST"])
+def admin_delete_customer():
+    if "user" not in session or session["user"]["role"] != "ADMIN":
+        return redirect(url_for("dashboard"))
+    name = (request.form.get("name") or "").strip()
+    phone = (request.form.get("phone") or "").strip()
+    conn = database.get_connection()
+    conn.execute("DELETE FROM customers WHERE name = ? AND phone = ?", (name, phone))
+    conn.commit()
+    conn.close()
+    flash(f"Pelanggan {name} dihapus!", "success")
+    return redirect(url_for("admin_panel"))
+
 @app.route("/admin", methods=["GET", "POST"])
 def admin_panel():
     if "user" not in session or session["user"]["role"] != "ADMIN":

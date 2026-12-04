@@ -5,7 +5,10 @@
 <body>
 <div class="topbar">
   <b>📊 PANEL ADMIN</b>
-  <a href="/" class="btn btn-sm" style="background:rgba(255,255,255,0.2)">⬅️ Kasir</a>
+  <div style="display:flex;gap:6px;align-items:center">
+    <a href="/" onclick="event.preventDefault(); sessionStorage.removeItem('kasir_active_tab'); sessionStorage.removeItem('admin_active_tab'); sessionStorage.removeItem('admin_lap_sub'); window.location.replace('/');" class="btn btn-sm" style="background:rgba(255,255,255,0.2)">⬅️ Kasir</a>
+    <a href="/logout" onclick="sessionStorage.clear();" class="btn btn-sm btn-red">🚪 Keluar</a>
+  </div>
 </div>
 <div class="container">
   {% with msgs = get_flashed_messages(with_categories=true) %}
@@ -256,84 +259,115 @@
     </form>
   </div>
   <div class="card">
-    <details id="custDetails">
-      <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center">
-        <h3 style="margin:0">6. Data Pelanggan Terdaftar ({{customers_list|length}})</h3>
-        <span style="font-size:12px;color:var(--accent);font-weight:bold">▼ Buka / Tutup</span>
-      </summary>
-      <div style="margin-top:12px">
-        {% if customers_list %}
-        <input type="text" id="adminCustSearch" oninput="renderAdminCust(1)" placeholder="🔍 Cari nama atau nomor WA pelanggan..." style="margin-bottom:8px;font-size:12px">
-        <div style="overflow-x:auto">
-          <table>
-            <thead>
-              <tr>
-                <th>No</th>
-                <th style="text-align:left">Nama</th>
-                <th style="text-align:left">No. WA</th>
-                <th>Order</th>
-              </tr>
-            </thead>
-            <tbody id="adminCustBody"></tbody>
-          </table>
-        </div>
-        <div id="adminCustPager" style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px">
-          <button type="button" id="btnPrevCust" class="btn btn-sm btn-outline" style="width:auto;padding:5px 12px" onclick="changeCustPage(-1)">◀ Prev</button>
-          <span id="custPageInfo" style="color:var(--muted)">Hal 1 / 1</span>
-          <button type="button" id="btnNextCust" class="btn btn-sm btn-outline" style="width:auto;padding:5px 12px" onclick="changeCustPage(1)">Next ▶</button>
-        </div>
-        <script>
-          const ADMIN_CUSTOMERS = [
-            {% for c in customers_list %}
-              { name: {{ c.name|tojson }}, phone: {{ c.phone|tojson }}, tx: {{ c.total_tx }} },
-            {% endfor %}
-          ];
-          let custPage = 1;
-          const CUST_PER_PAGE = 10;
-
-          function renderAdminCust(page) {
-            const q = (document.getElementById("adminCustSearch")?.value || "").trim().toLowerCase();
-            const filtered = q
-              ? ADMIN_CUSTOMERS.filter(c => c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q))
-              : ADMIN_CUSTOMERS;
-
-            const totalPages = Math.max(1, Math.ceil(filtered.length / CUST_PER_PAGE));
-            custPage = Math.min(Math.max(1, page), totalPages);
-
-            const start = (custPage - 1) * CUST_PER_PAGE;
-            const slice = filtered.slice(start, start + CUST_PER_PAGE);
-
-            const tbody = document.getElementById("adminCustBody");
-            if (tbody) {
-              if (slice.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted);padding:10px">Pelanggan tidak ditemukan.</td></tr>';
-              } else {
-                tbody.innerHTML = slice.map((c, idx) =>
-                  '<tr><td>' + (start + idx + 1) + '</td><td style="text-align:left"><b>' + c.name + '</b></td><td style="text-align:left">' + c.phone + '</td><td>' + c.tx + 'x</td></tr>'
-                ).join("");
-              }
-            }
-
-            const info = document.getElementById("custPageInfo");
-            if (info) info.innerText = "Hal " + custPage + " / " + totalPages + " (" + filtered.length + " data)";
-
-            const btnPrev = document.getElementById("btnPrevCust");
-            const btnNext = document.getElementById("btnNextCust");
-            if (btnPrev) btnPrev.disabled = (custPage <= 1);
-            if (btnNext) btnNext.disabled = (custPage >= totalPages);
-          }
-
-          function changeCustPage(delta) {
-            renderAdminCust(custPage + delta);
-          }
-
-          renderAdminCust(1);
-        </script>
-        {% else %}
-        <div style="font-size:12px;color:var(--muted);padding:6px 0">Belum ada data pelanggan khusus yang tersimpan.</div>
-        {% endif %}
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h3 style="margin:0">6. Data Pelanggan Terdaftar</h3>
+      <span class="badge" style="background:rgba(59,130,246,0.16);color:#3b82f6;font-weight:700;padding:4px 10px;border-radius:20px">{{customers_list|length}} Pelanggan</span>
+    </div>
+    {% if customers_list %}
+    <input type="text" id="adminCustSearch" oninput="renderAdminCust(1)" placeholder="🔍 Cari nama atau nomor WA..." style="margin-bottom:12px;font-size:13px;border-radius:12px;padding:10px 12px">
+    <div id="adminCustList" style="display:flex;flex-direction:column;gap:7px"></div>
+    <div id="adminCustPager" style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:12px">
+      <button type="button" id="btnPrevCust" class="btn btn-sm btn-outline" style="width:auto;padding:6px 14px;border-radius:10px" onclick="changeCustPage(-1)">◀ Prev</button>
+      <span id="custPageInfo" style="color:var(--muted);font-weight:600">Hal 1 / 1</span>
+      <button type="button" id="btnNextCust" class="btn btn-sm btn-outline" style="width:auto;padding:6px 14px;border-radius:10px" onclick="changeCustPage(1)">Next ▶</button>
+    </div>
+    <div id="editCustModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:9998;align-items:center;justify-content:center;padding:16px">
+      <div style="background:var(--card,#1e293b);border:1px solid var(--border,#334155);border-radius:16px;padding:18px;width:100%;max-width:380px">
+        <div style="font-size:15px;font-weight:700;margin-bottom:12px">✏️ Edit Data Pelanggan</div>
+        <form method="post" action="/admin/customer/edit">
+          <input type="hidden" name="old_name" id="editOldName">
+          <input type="hidden" name="old_phone" id="editOldPhone">
+          <label style="font-size:12px;color:var(--muted)">Nama Pelanggan</label>
+          <input type="text" name="new_name" id="editNewName" required style="margin-top:4px;margin-bottom:10px">
+          <label style="font-size:12px;color:var(--muted)">Nomor WhatsApp</label>
+          <input type="text" name="new_phone" id="editNewPhone" style="margin-top:4px;margin-bottom:14px">
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn btn-outline" style="flex:1" onclick="document.getElementById('editCustModal').style.display='none'">Batal</button>
+            <button type="submit" class="btn" style="flex:1">Simpan</button>
+          </div>
+        </form>
       </div>
-    </details>
+    </div>
+    <form id="delCustForm" method="post" action="/admin/customer/delete" style="display:none">
+      <input type="hidden" name="name" id="delCustName">
+      <input type="hidden" name="phone" id="delCustPhone">
+    </form>
+    <script>
+      const ADMIN_CUSTOMERS = [
+        {% for c in customers_list %}
+          { name: {{ c.name|tojson }}, phone: {{ c.phone|tojson }}, tx: {{ c.total_tx }} },
+        {% endfor %}
+      ];
+      let custPage = 1;
+
+      function openEditCust(i) {
+        const c = ADMIN_CUSTOMERS[i];
+        if (!c) return;
+        document.getElementById("editOldName").value = c.name;
+        document.getElementById("editOldPhone").value = c.phone;
+        document.getElementById("editNewName").value = c.name;
+        document.getElementById("editNewPhone").value = c.phone;
+        document.getElementById("editCustModal").style.display = "flex";
+      }
+
+      function confirmDeleteCust(i) {
+        const c = ADMIN_CUSTOMERS[i];
+        if (!c) return;
+        if (confirm("Hapus pelanggan " + c.name + "?")) {
+          document.getElementById("delCustName").value = c.name;
+          document.getElementById("delCustPhone").value = c.phone;
+          document.getElementById("delCustForm").submit();
+        }
+      }
+
+      function renderAdminCust(page) {
+        const searchEl = document.getElementById("adminCustSearch");
+        const q = (searchEl ? searchEl.value : "").trim().toLowerCase();
+        const mapped = ADMIN_CUSTOMERS.map(function(c, origIdx) {
+          return { name: c.name, phone: c.phone, tx: c.tx, origIdx: origIdx };
+        });
+        const filtered = q
+          ? mapped.filter(function(c) { return (c.name || "").toLowerCase().includes(q) || (c.phone || "").toLowerCase().includes(q); })
+          : mapped;
+
+        const totalPages = Math.max(1, Math.ceil(filtered.length / 7));
+        custPage = Math.min(Math.max(1, page), totalPages);
+        const slice = filtered.slice((custPage - 1) * 7, custPage * 7);
+
+        const listEl = document.getElementById("adminCustList");
+        if (listEl) {
+          if (slice.length === 0) {
+            listEl.innerHTML = "<div style=\"text-align:center;color:var(--muted);padding:16px\">Pelanggan tidak ditemukan.</div>";
+          } else {
+            listEl.innerHTML = slice.map(function(c) {
+              const initial = (c.name || "?").charAt(0).toUpperCase();
+              const phoneTxt = c.phone ? ("WA: " + c.phone) : "Tanpa No. WA";
+              return "<div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;background:rgba(148,163,184,0.07);border:1px solid var(--border,#334155);border-radius:14px\">" +
+                "<div style=\"display:flex;align-items:center;gap:7px;min-width:0;flex:1\">" +
+                  "<div style=\"width:34px;height:34px;border-radius:10px;background:rgba(59,130,246,0.18);color:#3b82f6;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0\">" + initial + "</div>" +
+                  "<div style=\"min-width:0;flex:1\">" +
+                    "<div style=\"font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\">" + c.name + "</div>" +
+                    "<div style=\"font-size:11.5px;color:var(--muted);margin-top:2px\">" + phoneTxt + " • <span style=\"color:#10b981;font-weight:700\">" + c.tx + "x Order</span></div>" +
+                  "</div>" +
+                "</div>" +
+                "<div style=\"display:flex;gap:6px;flex-shrink:0\">" +
+                  "<button type=\"button\" class=\"btn btn-sm btn-outline\" style=\"width:auto;padding:6px 10px;border-radius:9px\" onclick=\"openEditCust(" + c.origIdx + ")\">✏️</button>" +
+                  "<button type=\"button\" class=\"btn btn-sm btn-red\" style=\"width:auto;padding:6px 10px;border-radius:9px\" onclick=\"confirmDeleteCust(" + c.origIdx + ")\">🗑️</button>" +
+                "</div>" +
+              "</div>";
+            }).join("");
+          }
+        }
+
+        document.getElementById("custPageInfo").innerText = "Hal " + custPage + " / " + totalPages + " (" + filtered.length + " data)";
+        document.getElementById("btnPrevCust").disabled = (custPage <= 1);
+        document.getElementById("btnNextCust").disabled = (custPage >= totalPages);
+      }
+
+      function changeCustPage(d) { renderAdminCust(custPage + d); }
+      renderAdminCust(1);
+    </script>
+    {% else %}<div style="font-size:12px;color:var(--muted);padding:12px 0;text-align:center">Belum ada data pelanggan.</div>{% endif %}
   </div>
 
   <div class="card">
@@ -379,7 +413,20 @@
 <script>
 document.documentElement.setAttribute("data-theme", localStorage.getItem("theme") || "light");
 document.documentElement.setAttribute("data-accent", localStorage.getItem("accent") || "blue");
-function setAccent(c){ localStorage.setItem("accent", c); document.documentElement.setAttribute("data-accent", c); alert("Warna tema diterapkan!"); }
+function setAccent(c){
+  localStorage.setItem("accent", c);
+  document.documentElement.setAttribute("data-accent", c);
+  document.querySelectorAll(".theme-swatch-card").forEach(el => {
+    el.classList.toggle("selected", el.dataset.color === c);
+  });
+  const oldToast = document.querySelector(".floating-toast");
+  if (oldToast) oldToast.remove();
+  const toast = document.createElement("div");
+  toast.className = "floating-toast";
+  toast.innerText = "🎨 Warna tema berhasil diterapkan!";
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2400);
+}
 </script>
 <style>
   .floating-toast {
@@ -429,5 +476,605 @@ function setAccent(c){ localStorage.setItem("accent", c); document.documentEleme
     setTimeout(() => toast.remove(), 3300);
   }
 })();
+</script>
+<style>
+  .admin-hub-header {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border: 1px solid var(--border, #334155);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .admin-hub-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .admin-tile-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 18px 12px;
+    background: var(--card, #ffffff);
+    color: var(--text, #0f172a);
+    border: 1px solid var(--border, #cbd5e1);
+    border-radius: 16px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    transition: transform 0.14s ease, border-color 0.15s ease;
+    min-height: 126px;
+  }
+  .admin-tile-btn:active {
+    transform: scale(0.96);
+  }
+  .admin-tile-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    margin-bottom: 10px;
+  }
+  .admin-tile-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 4px;
+  }
+  .admin-tile-sub {
+    font-size: 11px;
+    color: var(--muted, #64748b);
+    line-height: 1.2;
+  }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const container = document.querySelector(".container");
+  if (!container) return;
+  const cards = Array.from(container.querySelectorAll(":scope > .card"));
+  if (cards.length === 0) return;
+
+  const presets = [
+    { icon: "📊", bg: "rgba(59, 130, 246, 0.16)", title: "Laporan Keuangan", sub: "Omzet, nota & pengeluaran" },
+    { icon: "🎨", bg: "rgba(236, 72, 153, 0.16)", title: "Tema Aplikasi", sub: "Ganti warna aksen layar" },
+    { icon: "📱", bg: "rgba(16, 185, 129, 0.16)", title: "Menu Kasir", sub: "Atur tombol halaman depan" },
+    { icon: "🖨️", bg: "rgba(245, 158, 11, 0.16)", title: "Setting Struk", sub: "Ukuran kertas & header nota" },
+    { icon: "🏷️", bg: "rgba(139, 92, 246, 0.16)", title: "Harga & Layanan", sub: "Tarif kiloan, satuan & stok" },
+    { icon: "👥", bg: "rgba(6, 182, 212, 0.16)", title: "Akun Pengguna", sub: "Kelola admin & sandi kasir" },
+    { icon: "👤", bg: "rgba(99, 102, 241, 0.16)", title: "Data Pelanggan", sub: "Daftar & riwayat pelanggan" },
+    { icon: "💾", bg: "rgba(239, 68, 68, 0.16)", title: "Backup & Reset", sub: "Simpan & pulihkan database" }
+  ];
+
+  const hubWrapper = document.createElement("div");
+  hubWrapper.id = "admin-main-hub";
+
+  const hubHeader = document.createElement("div");
+  hubHeader.className = "admin-hub-header";
+  hubHeader.innerHTML = `
+    <div>
+      <div style="font-size:15px;font-weight:700;color:#ffffff;">Pusat Kontrol Admin</div>
+      <div style="font-size:11.5px;color:#94a3b8;margin-top:2px;">Ketuk menu di bawah • Tekan Back HP untuk kembali</div>
+    </div>
+    <div style="font-size:24px;">🛠️</div>
+  `;
+  hubWrapper.appendChild(hubHeader);
+
+  const grid = document.createElement("div");
+  grid.className = "admin-hub-grid";
+
+  function showHub() {
+    hubWrapper.style.display = "block";
+    cards.forEach(c => c.style.display = "none");
+    window.scrollTo(0, 0);
+  }
+
+  function openCard(index, pushHist = true) {
+    sessionStorage.setItem("admin_active_tab", index);
+    if (pushHist) {
+      history.pushState({ adminTab: index }, "", "#menu-" + index);
+    }
+    hubWrapper.style.display = "none";
+    cards.forEach((c, idx) => {
+      c.style.display = (idx === index) ? "block" : "none";
+      if (idx === index) {
+        c.removeAttribute("onclick");
+        const h3 = c.querySelector("h3");
+        if (h3) h3.removeAttribute("onclick");
+
+      }
+    });
+  }
+
+  window.addEventListener("popstate", function(e) {
+    if (e.state && e.state.adminTab !== undefined && cards[e.state.adminTab]) {
+      openCard(e.state.adminTab, false);
+    } else {
+      sessionStorage.removeItem("admin_active_tab");
+      showHub();
+    }
+  });
+
+  cards.forEach((card, index) => {
+    const h3 = card.querySelector("h3");
+    let rawTitle = h3 ? h3.innerText.trim() : ("Menu " + (index + 1));
+    let cleanTitle = rawTitle.replace(/^\d+\.\s*/, "").replace("▼ Buka / Tutup", "").trim();
+
+    const p = presets[index] || { icon: "📌", bg: "rgba(100, 116, 139, 0.16)", title: cleanTitle, sub: "Pengaturan sistem" };
+    // Jika judul asli punya angka jumlah seperti Data Pelanggan (2), tetap pertahankan angkanya
+    const displayTitle = rawTitle.includes("(") ? cleanTitle : p.title;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "admin-tile-btn";
+    btn.innerHTML = `
+      <div class="admin-tile-icon" style="background:${p.bg};">${p.icon}</div>
+      <div class="admin-tile-title">${displayTitle}</div>
+      <div class="admin-tile-sub">${p.sub}</div>
+    `;
+    btn.onclick = () => {
+      openCard(index, true);
+      window.scrollTo(0, 0);
+    };
+    grid.appendChild(btn);
+  });
+
+  hubWrapper.appendChild(grid);
+  container.insertBefore(hubWrapper, cards[0]);
+
+  const savedTab = sessionStorage.getItem("admin_active_tab");
+  if (savedTab !== null && cards[parseInt(savedTab, 10)]) {
+    openCard(parseInt(savedTab, 10), false);
+  } else {
+    showHub();
+  }
+});
+</script>
+<style>
+  .lap-sub-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .lap-sub-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 14px 16px;
+    background: rgba(148, 163, 184, 0.08);
+    color: var(--text, #0f172a);
+    border: 1px solid var(--border, #cbd5e1);
+    border-radius: 14px;
+    cursor: pointer;
+    text-align: left;
+    transition: transform 0.12s ease, border-color 0.15s ease;
+  }
+  .lap-sub-btn:active {
+    transform: scale(0.98);
+  }
+  .lap-sub-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .lap-sub-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .lap-sub-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .lap-sub-desc {
+    font-size: 11px;
+    color: var(--muted, #64748b);
+    margin-top: 2px;
+  }
+  .lap-sub-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: rgba(59, 130, 246, 0.15);
+    color: #3b82f6;
+    white-space: nowrap;
+  }
+  .lap-detail-box {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border, #cbd5e1);
+  }
+  .lap-detail-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const container = document.querySelector(".container");
+  if (!container) return;
+  const lapCard = container.querySelector(":scope > .card");
+  if (!lapCard) return;
+
+  const statGrid = lapCard.querySelector(".stat-grid");
+  if (!statGrid) return;
+
+  // Ambil 3 pasangan judul & tabel setelah .stat-grid
+  const siblings = [];
+  let el = statGrid.nextElementSibling;
+  while (el) {
+    siblings.push(el);
+    el = el.nextElementSibling;
+  }
+
+  const sections = [];
+  for (let i = 0; i < siblings.length; i += 2) {
+    if (siblings[i] && siblings[i + 1]) {
+      sections.push({
+        titleEl: siblings[i],
+        tableWrapEl: siblings[i + 1]
+      });
+    }
+  }
+  if (sections.length === 0) return;
+
+  const metaList = [
+    { icon: "🧾", bg: "rgba(59, 130, 246, 0.16)", desc: "Edit qty, status lunas, cetak ulang & hapus nota" },
+    { icon: "💸", bg: "rgba(239, 68, 68, 0.16)", desc: "Edit keterangan, kategori & nominal pengeluaran" },
+    { icon: "⛽", bg: "rgba(16, 185, 129, 0.16)", desc: "Riwayat mutasi masuk/keluar stok galon & gas" }
+  ];
+
+  const subHub = document.createElement("div");
+  subHub.className = "lap-sub-grid";
+
+  const detailContainers = sections.map((sec, idx) => {
+    const rawText = sec.titleEl.innerText.trim();
+    const match = rawText.match(/^(.*?)\s*\((.*?)\)$/);
+    const cleanName = match ? match[1] : rawText;
+    const countBadge = match ? match[2] : "Lihat";
+    const meta = metaList[idx] || { icon: "📋", bg: "rgba(100,116,139,0.16)", desc: "Lihat detail catatan" };
+
+    // Buat tombol kartu di halaman utama laporan
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "lap-sub-btn";
+    btn.innerHTML = `
+      <div class="lap-sub-left">
+        <div class="lap-sub-icon" style="background:${meta.bg};">${meta.icon}</div>
+        <div>
+          <div class="lap-sub-title">${cleanName}</div>
+          <div class="lap-sub-desc">${meta.desc}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="lap-sub-badge">${countBadge}</span>
+        <span style="opacity:0.5;font-size:16px;">›</span>
+      </div>
+    `;
+    btn.onclick = () => openLapSub(idx, true);
+    subHub.appendChild(btn);
+
+    // Bungkus judul + tabel menjadi satu kontainer detail
+    const box = document.createElement("div");
+    box.className = "lap-detail-box";
+    box.style.display = "none";
+
+    const headerBar = document.createElement("div");
+    headerBar.className = "lap-detail-header";
+    sec.titleEl.style.margin = "0";
+    sec.titleEl.style.fontSize = "14px";
+    headerBar.appendChild(sec.titleEl);
+
+    box.appendChild(headerBar);
+    box.appendChild(sec.tableWrapEl);
+    lapCard.appendChild(box);
+    return box;
+  });
+
+  lapCard.insertBefore(subHub, detailContainers[0]);
+
+  function showLapHub() {
+    subHub.style.display = "grid";
+    detailContainers.forEach(b => b.style.display = "none");
+  }
+
+  function openLapSub(idx, pushHist = true) {
+    sessionStorage.setItem("admin_lap_sub", idx);
+    if (pushHist) {
+      history.pushState({ adminTab: 0, lapSub: idx }, "", "#laporan-" + idx);
+    }
+    subHub.style.display = "none";
+    detailContainers.forEach((b, i) => {
+      b.style.display = (i === idx) ? "block" : "none";
+    });
+  }
+
+  window.addEventListener("popstate", function(e) {
+    if (e.state && e.state.adminTab === 0) {
+      if (e.state.lapSub !== undefined && detailContainers[e.state.lapSub]) {
+        openLapSub(e.state.lapSub, false);
+      } else {
+        sessionStorage.removeItem("admin_lap_sub");
+        showLapHub();
+      }
+    }
+  });
+
+  // Pulihkan state jika baru saja mengedit/menghapus item di dalam tabel laporan
+  const savedSub = sessionStorage.getItem("admin_lap_sub");
+  if (savedSub !== null && detailContainers[parseInt(savedSub, 10)]) {
+    openLapSub(parseInt(savedSub, 10), false);
+  } else {
+    showLapHub();
+  }
+});
+</script>
+<style>
+  .kasir-cfg-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 12px 0 16px 0;
+  }
+  .kasir-cfg-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 14px;
+    background: rgba(148, 163, 184, 0.07);
+    border: 1.5px solid var(--border, #334155);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .kasir-cfg-item.active {
+    background: rgba(59, 130, 246, 0.12);
+    border-color: #3b82f6;
+  }
+  .kasir-cfg-left {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    flex: 1;
+  }
+  .kasir-cfg-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(148, 163, 184, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    flex-shrink: 0;
+  }
+  .kasir-cfg-item.active .kasir-cfg-icon {
+    background: rgba(59, 130, 246, 0.22);
+  }
+  .kasir-cfg-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text, #f8fafc);
+    line-height: 1.25;
+  }
+  .kasir-cfg-sub {
+    font-size: 11px;
+    color: var(--muted, #94a3b8);
+    margin-top: 2px;
+  }
+  .modern-switch {
+    position: relative;
+    width: 46px;
+    height: 26px;
+    flex-shrink: 0;
+  }
+  .modern-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+  }
+  .modern-slider {
+    position: absolute;
+    inset: 0;
+    background-color: #475569;
+    border-radius: 26px;
+    transition: 0.22s;
+  }
+  .modern-slider::before {
+    content: "";
+    position: absolute;
+    height: 20px;
+    width: 20px;
+    left: 3px;
+    bottom: 3px;
+    background-color: #ffffff;
+    border-radius: 50%;
+    transition: 0.22s;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+  }
+  .modern-switch input:checked + .modern-slider {
+    background-color: #2563eb;
+  }
+  .modern-switch input:checked + .modern-slider::before {
+    transform: translateX(20px);
+  }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const actInput = document.querySelector('input[name="act"][value="menu_kasir"]');
+  if (!actInput) return;
+  const form = actInput.closest("form");
+  if (!form) return;
+
+  const labels = Array.from(form.querySelectorAll("label"));
+  if (labels.length === 0) return;
+
+  const metaMap = {
+    m1: { icon: "🧺", title: "Transaksi Baru", sub: "Input order kiloan, karpet & satuan" },
+    m2: { icon: "⛽", title: "Kontrol Stok Galon & Gas", sub: "Pantau & update stok barang ritel" },
+    m3: { icon: "💸", title: "Catat Pengeluaran Kasir", sub: "Catat belanja bahan & operasional" },
+    m4: { icon: "🧾", title: "Cari Nota & Pelunasan", sub: "Cetak ulang struk & lunasi piutang" },
+    m5: { icon: "📲", title: "Backup Data ke WhatsApp", sub: "Kirim laporan harian ke Owner" }
+  };
+
+  const listWrap = document.createElement("div");
+  listWrap.className = "kasir-cfg-list";
+
+  labels.forEach(lbl => {
+    const cb = lbl.querySelector('input[type="checkbox"]');
+    if (!cb) return;
+    const info = metaMap[cb.name] || { icon: "📌", title: lbl.innerText.trim(), sub: "Tampilkan di halaman kasir" };
+
+    const cardLabel = document.createElement("label");
+    cardLabel.className = "kasir-cfg-item" + (cb.checked ? " active" : "");
+
+    const leftDiv = document.createElement("div");
+    leftDiv.className = "kasir-cfg-left";
+    leftDiv.innerHTML = `
+      <div class="kasir-cfg-icon">${info.icon}</div>
+      <div>
+        <div class="kasir-cfg-title">${info.title}</div>
+        <div class="kasir-cfg-sub">${info.sub}</div>
+      </div>
+    `;
+
+    const switchWrap = document.createElement("div");
+    switchWrap.className = "modern-switch";
+    cb.removeAttribute("style");
+    const slider = document.createElement("span");
+    slider.className = "modern-slider";
+
+    switchWrap.appendChild(cb);
+    switchWrap.appendChild(slider);
+
+    cb.addEventListener("change", () => {
+      cardLabel.classList.toggle("active", cb.checked);
+    });
+
+    cardLabel.appendChild(leftDiv);
+    cardLabel.appendChild(switchWrap);
+    listWrap.appendChild(cardLabel);
+    lbl.remove();
+  });
+
+  const submitBtn = form.querySelector("button");
+  if (submitBtn) {
+    form.insertBefore(listWrap, submitBtn);
+  } else {
+    form.appendChild(listWrap);
+  }
+});
+</script>
+<style>
+  .theme-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .theme-swatch-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    background: rgba(148, 163, 184, 0.07);
+    border: 1.5px solid var(--border, #334155);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .theme-swatch-card:active {
+    transform: scale(0.97);
+  }
+  .theme-swatch-card.selected {
+    border-color: var(--primary, #3b82f6);
+    background: rgba(59, 130, 246, 0.12);
+  }
+  .theme-swatch-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .theme-circle {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    flex-shrink: 0;
+  }
+  .theme-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text, #f8fafc);
+  }
+  .theme-check {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--primary, #3b82f6);
+    opacity: 0;
+  }
+  .theme-swatch-card.selected .theme-check {
+    opacity: 1;
+  }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const blueBtn = document.querySelector('button[onclick*="setAccent"]');
+  if (!blueBtn) return;
+  const rowDiv = blueBtn.parentElement;
+  if (!rowDiv) return;
+
+  const palettes = [
+    { id: "blue",   name: "Biru Laut",   grad: "linear-gradient(135deg, #2563eb, #1d4ed8)" },
+    { id: "green",  name: "Hijau Segar", grad: "linear-gradient(135deg, #16a34a, #15803d)" },
+    { id: "purple", name: "Ungu Royal",  grad: "linear-gradient(135deg, #7c3aed, #6d28d9)" },
+    { id: "teal",   name: "Teal Tosca",  grad: "linear-gradient(135deg, #0d9488, #0f766e)" },
+    { id: "orange", name: "Oranye Sunset", grad: "linear-gradient(135deg, #f97316, #ea580c)" },
+    { id: "rose",   name: "Merah Rose",  grad: "linear-gradient(135deg, #f43f5e, #e11d48)" },
+    { id: "indigo", name: "Indigo Malam", grad: "linear-gradient(135deg, #6366f1, #4f46e5)" },
+    { id: "amber",  name: "Emas Amber",  grad: "linear-gradient(135deg, #f59e0b, #d97706)" }
+  ];
+
+  const currentAccent = localStorage.getItem("accent") || "blue";
+  const grid = document.createElement("div");
+  grid.className = "theme-grid";
+
+  palettes.forEach(p => {
+    const card = document.createElement("div");
+    card.className = "theme-swatch-card" + (currentAccent === p.id ? " selected" : "");
+    card.dataset.color = p.id;
+    card.innerHTML = `
+      <div class="theme-swatch-left">
+        <div class="theme-circle" style="background:${p.grad};"></div>
+        <div class="theme-name">${p.name}</div>
+      </div>
+      <div class="theme-check">✓</div>
+    `;
+    card.onclick = () => setAccent(p.id);
+    grid.appendChild(card);
+  });
+
+  rowDiv.replaceWith(grid);
+});
 </script>
 </body></html>

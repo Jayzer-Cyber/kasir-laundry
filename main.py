@@ -91,12 +91,9 @@ def main(page: ft.Page):
                     ft.Container(
                         width=230,
                         height=105,
-                        border_radius=16,
-                        bgcolor="#FFFFFF",
-                        padding=12,
                         alignment=ft.alignment.Alignment(0, 0),
                         content=ft.Image(
-                            src="logo_beach_white.png",
+                            src="logo_beach_transparent.png",
                             fit="contain",
                         ),
                     ),
@@ -143,7 +140,6 @@ def main(page: ft.Page):
         page.add(
             ft.SafeArea(
                 content=ft.Container(
-                    bgcolor="#FFFFFF",
                     padding=20,
                     expand=True,
                     content=ft.Column(
@@ -195,4 +191,4 @@ def main(page: ft.Page):
     page.add(ft.SafeArea(content=wv, expand=True))
     page.update()
 
-ft.run(main, assets_dir="static")
+ft.run(main, assets_dir="assets")

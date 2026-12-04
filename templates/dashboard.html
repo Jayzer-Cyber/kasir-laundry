@@ -8,7 +8,7 @@
   <div style="display:flex;gap:6px">
     <button onclick="toggleTheme()" class="btn btn-sm" style="background:rgba(255,255,255,0.2)">🌓</button>
     {% if user.role == 'ADMIN' %}<a href="/admin" class="btn btn-sm btn-amber">📊 Admin</a>{% endif %}
-    <a href="/logout" class="btn btn-sm btn-red">Keluar</a>
+    <a href="/logout" onclick="sessionStorage.clear();" class="btn btn-sm btn-red">Keluar</a>
   </div>
 </div>
 <div class="container">
@@ -408,6 +408,171 @@ document.addEventListener("click", function(e) {
   }
   if (phoneBox && e.target !== inpPhone && !phoneBox.contains(e.target)) {
     phoneBox.style.display = "none";
+  }
+});
+</script>
+<style>
+  .kasir-hub-header {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border: 1px solid var(--border, #334155);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .kasir-hub-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .kasir-tile-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 18px 12px;
+    background: var(--card, #ffffff);
+    color: var(--text, #0f172a);
+    border: 1px solid var(--border, #cbd5e1);
+    border-radius: 16px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    transition: transform 0.14s ease, border-color 0.15s ease;
+    min-height: 128px;
+  }
+  .kasir-tile-btn:active {
+    transform: scale(0.96);
+  }
+  .kasir-tile-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    margin-bottom: 10px;
+  }
+  .kasir-tile-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 4px;
+  }
+  .kasir-tile-sub {
+    font-size: 11px;
+    color: var(--muted, #64748b);
+    line-height: 1.2;
+  }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const container = document.querySelector(".container");
+  if (!container) return;
+  const cards = Array.from(container.querySelectorAll(":scope > .card"));
+  if (cards.length === 0) return;
+
+  function getMeta(rawTitle) {
+    const t = rawTitle.toLowerCase();
+    if (t.includes("transaksi")) {
+      return { icon: "🧺", bg: "rgba(59, 130, 246, 0.16)", title: "Transaksi Baru", sub: "Input order kiloan & satuan" };
+    }
+    if (t.includes("stok")) {
+      return { icon: "⛽", bg: "rgba(16, 185, 129, 0.16)", title: "Stok Galon & Gas", sub: "Cek & update sisa stok" };
+    }
+    if (t.includes("pengeluaran")) {
+      return { icon: "💸", bg: "rgba(239, 68, 68, 0.16)", title: "Catat Pengeluaran", sub: "Belanja bahan & operasional" };
+    }
+    if (t.includes("cari nota") || t.includes("pelunasan")) {
+      return { icon: "🧾", bg: "rgba(245, 158, 11, 0.16)", title: "Cari & Lunasi Nota", sub: "Cetak ulang & pelunasan" };
+    }
+    if (t.includes("backup") || t.includes("whatsapp")) {
+      return { icon: "📲", bg: "rgba(34, 197, 94, 0.16)", title: "Backup WhatsApp", sub: "Kirim laporan ke Owner" };
+    }
+    const clean = rawTitle.replace(/^\d+\.\s*/, "").trim();
+    return { icon: "📌", bg: "rgba(100, 116, 139, 0.16)", title: clean, sub: "Menu operasional kasir" };
+  }
+
+  const hubWrapper = document.createElement("div");
+  hubWrapper.id = "kasir-main-hub";
+
+  const hubHeader = document.createElement("div");
+  hubHeader.className = "kasir-hub-header";
+  hubHeader.innerHTML = `
+    <div>
+      <div style="font-size:15px;font-weight:700;color:#ffffff;">Menu Utama Kasir</div>
+      <div style="font-size:11.5px;color:#94a3b8;margin-top:2px;">Ketuk menu di bawah • Tekan Back HP untuk kembali</div>
+    </div>
+    <div style="font-size:24px;">🏪</div>
+  `;
+  hubWrapper.appendChild(hubHeader);
+
+  const grid = document.createElement("div");
+  grid.className = "kasir-hub-grid";
+
+  function showHub() {
+    hubWrapper.style.display = "block";
+    cards.forEach(c => c.style.display = "none");
+    window.scrollTo(0, 0);
+  }
+
+  function openCard(index, pushHist = true) {
+    sessionStorage.setItem("kasir_active_tab", index);
+    if (pushHist) {
+      history.pushState({ kasirTab: index }, "", "#kasir-" + index);
+    }
+    hubWrapper.style.display = "none";
+    cards.forEach((c, idx) => {
+      c.style.display = (idx === index) ? "block" : "none";
+    });
+  }
+
+  window.addEventListener("popstate", function(e) {
+    if (e.state && e.state.kasirTab !== undefined && cards[e.state.kasirTab]) {
+      openCard(e.state.kasirTab, false);
+    } else {
+      sessionStorage.removeItem("kasir_active_tab");
+      showHub();
+    }
+  });
+
+  cards.forEach((card, index) => {
+    const h3 = card.querySelector("h3");
+    const rawTitle = h3 ? h3.innerText.trim() : ("Menu " + (index + 1));
+    const meta = getMeta(rawTitle);
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "kasir-tile-btn";
+    btn.innerHTML = `
+      <div class="kasir-tile-icon" style="background:${meta.bg};">${meta.icon}</div>
+      <div class="kasir-tile-title">${meta.title}</div>
+      <div class="kasir-tile-sub">${meta.sub}</div>
+    `;
+    btn.onclick = () => {
+      openCard(index, true);
+      window.scrollTo(0, 0);
+    };
+    grid.appendChild(btn);
+  });
+
+  hubWrapper.appendChild(grid);
+  container.insertBefore(hubWrapper, cards[0]);
+
+  const savedTab = sessionStorage.getItem("kasir_active_tab");
+  if (savedTab !== null && cards[parseInt(savedTab, 10)]) {
+    if (!window.location.hash.startsWith("#kasir-")) {
+      history.replaceState(null, "", window.location.pathname);
+      history.pushState({ kasirTab: parseInt(savedTab, 10) }, "", "#kasir-" + savedTab);
+    }
+    openCard(parseInt(savedTab, 10), false);
+  } else {
+    history.replaceState(null, "", window.location.pathname);
+    showHub();
   }
 });
 </script>

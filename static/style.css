@@ -52,3 +52,23 @@ th { background: var(--input-bg); }
 .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
 .stat-box { padding: 12px; border-radius: 12px; text-align: center; }
 .alert { padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; font-size: 13px; background: #dbeafe; color: #1e40af; }
+
+
+
+
+
+
+
+
+/* === SINKRONISASI 8 WARNA TEMA (LIGHT & DARK MODE) === */
+html[data-accent="blue"], html[data-theme="dark"][data-accent="blue"]     { --primary: #2563eb; --primary-dark: #1d4ed8; --accent: #2563eb; }
+html[data-accent="green"], html[data-theme="dark"][data-accent="green"]   { --primary: #16a34a; --primary-dark: #15803d; --accent: #16a34a; }
+html[data-accent="purple"], html[data-theme="dark"][data-accent="purple"] { --primary: #7c3aed; --primary-dark: #6d28d9; --accent: #7c3aed; }
+html[data-accent="teal"], html[data-theme="dark"][data-accent="teal"]     { --primary: #0d9488; --primary-dark: #0f766e; --accent: #0d9488; }
+html[data-accent="orange"], html[data-theme="dark"][data-accent="orange"] { --primary: #ea580c; --primary-dark: #c2410c; --accent: #ea580c; }
+html[data-accent="rose"], html[data-theme="dark"][data-accent="rose"]     { --primary: #e11d48; --primary-dark: #be123c; --accent: #e11d48; }
+html[data-accent="indigo"], html[data-theme="dark"][data-accent="indigo"] { --primary: #4f46e5; --primary-dark: #4338ca; --accent: #4f46e5; }
+html[data-accent="amber"], html[data-theme="dark"][data-accent="amber"]   { --primary: #d97706; --primary-dark: #b45309; --accent: #d97706; }
+
+.topbar { background: var(--primary) !important; }
+.btn:not(.btn-red):not(.btn-amber):not(.btn-green):not(.btn-outline) { background: var(--primary) !important; }

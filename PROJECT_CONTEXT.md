@@ -1,16 +1,26 @@
 # PROJECT CONTEXT: Laundry Pro (WebView APK & Flask)
 
-## 1. Status & Arsitektur Terbaru (v2.2.0 - Desember 2026)
-- **Folder Proyek:** `~/laundry-cli` (GitHub: `Jayzer-Cyber/kasir-laundry`, branch `main`).
+## 1. Status & Arsitektur Terbaru (v2.3.1 - Desember 2026)
+- **Folder Proyek:** `~/laundry-cli` (Backup aman di `~/beachlaundry` | GitHub: `Jayzer-Cyber/kasir-laundry`, branch `main`).
 - **Arsitektur:** Aplikasi Web **Flask (`app.py`)** dengan CSS offline (`static/style.css`) + HTML (`templates/login.html`, `dashboard.html`, `struk.html`, `admin.html`, `activate.html`) yang dibungkus menjadi APK mandiri lewat **Flet WebView (`main.py`)** di GitHub Actions (`.github/workflows/build_apk.yml`).
 - **Database SQLite (`data/laundry.db` / `FLET_APP_STORAGE_DATA`):** `users`, `customers`, `services`, `transactions` (mendukung `paid_at`, `payment_method`, `pickup_date`), `transaction_items` (mendukung `note` per item), `expenses`, `settings`, `stock_logs`, dan `app_license`.
 
-## 2. Pembaruan & Fitur yang Sudah Selesai (v2.2.0)
+## 2. Pembaruan & Fitur yang Sudah Selesai
+### A. Core Sistem & Operasional (v2.2.0)
 - **Keamanan & Aktivasi Lisensi (`src/license_guard.py`):** Kunci lisensi perangkat berbasis Device ID (`LP-XXXX-XXXX`) dengan dukungan paket voucher `PERM` (Permanen), `2D` (Trial 2 Hari), `30D` (30 Hari), dan `365D` (1 Tahun).
 - **Autentikasi Multi-Role (`src/database.py` & `src/models.py`):** Sinkronisasi akun bawaan `admin` (`OwnerLP#2026`) dan `kasir` (`kasir123`), serta manajemen tambah/hapus akun dan ubah sandi di Panel Admin.
 - **Tata Letak Struk Presisi (`templates/struk.html`):** Kontainer struk rata tengah otomatis mengikuti lebar kertas thermal (`30`/`32`/`48` karakter) sehingga logo, header alamat, status `LUNAS`/`BELUM LUNAS`, kolom paraf, dan footer sejajar sempurna tanpa mengubah payload ESC/POS RawBT.
-- **Opsi Ruang Note Manual per Item (`templates/dashboard.html` & `src/services.py`):** Dropdown pilihan `Note` di bawah jumlah item order; jika dipilih (`Ya`), mencetak 2 baris garis kosong rata kiri di bawah item pada struk untuk catatan tulisan pulpen kasir/pelanggan (dan tersembunyi jika `Tidak`).
-- **Operasional Kasir & Admin Lengkap:** Transaksi multi-item (laundry & ritel Galon/Gas), kontrol stok, pencatatan pengeluaran, laporan rentang tanggal, edit/hapus transaksi & pengeluaran, Dark Mode + tema warna, dan auto-update checker GitHub Releases.
+- **Opsi Ruang Note Manual per Item (`templates/dashboard.html` & `src/services.py`):** Dropdown pilihan `Note` di bawah jumlah item order; jika dipilih (`Ya`), mencetak 2 baris garis kosong rata kiri di bawah item pada struk untuk catatan tulisan pulpen kasir/pelanggan.
+
+### B. Peningkatan UI/UX, Splash Screen & Navigasi Mobile (v2.3.1 - Sesi Ini)
+- **Perbaikan Logo Splash Screen APK (`main.py` & `assets/`):** Menyalin aset logo ke folder `assets/`, mengarahkan `assets_dir="assets"`, dan menggunakan `logo_beach_transparent.png` tanpa kotak putih sehingga menyatu mulus dengan latar biru utama (`#1976D2`) saat dikompilasi ke APK.
+- **Navigasi Grid 2 Kolom Modern (`templates/admin.html` & `templates/dashboard.html`):** Mengubah tampilan daftar memanjang di beranda Admin dan beranda Kasir menjadi **Grid Kartu 2 Kolom** dengan ikon besar, judul tebal, dan deskripsi singkat.
+- **Sinkronisasi Tombol Back Hardware Android (`history.pushState` / `popstate`):** Menekan tombol **Back (◁) bawaan HP** di sub-menu Admin atau Kasir otomatis kembali ke menu utama masing-masing; tombol `⬅️ Kasir` di Admin memakai `window.location.replace('/')` dan mereset state tab sehingga tombol Back di Kasir tidak terpental kembali ke Admin.
+- **Tombol Logout di Topbar Admin (`templates/admin.html`):** Menambahkan tombol **`🚪 Keluar`** di bilah atas Admin berdampingan dengan tombol **`⬅️ Kasir`**, serta membersihkan `sessionStorage` saat logout.
+- **Sub-Menu Laporan Keuangan (`templates/admin.html`):** Mempertahankan filter tanggal dan 6 kartu ringkasan keuangan (*Omzet Kotor*, *Piutang Pending*, *Omzet Tunai*, *Omzet Pelunasan*, *Pengeluaran*, *Laba Bersih Kas*) di bagian atas, sementara 3 tabel detail di bawahnya (*Detail Transaksi*, *Detail Pengeluaran*, *Log Stok*) dikemas menjadi tombol kartu interaktif.
+- **Tampilan Pengaturan Menu Kasir & 8 Palet Warna Tema (`templates/admin.html` & `static/style.css`):** Mengganti checkbox standar menjadi kartu pilihan dengan **saklar toggle switch** modern, serta menambah palet warna menjadi **8 pilihan** (*Biru Laut, Hijau Segar, Ungu Royal, Teal Tosca, Oranye Sunset, Merah Rose, Indigo Malam, Emas Amber*) yang tersinkronisasi penuh di Mode Terang maupun Mode Gelap.
+- **Manajemen Pelanggan Terdaftar + Edit & Hapus (`app.py` & `templates/admin.html`):** Menampilkan daftar pelanggan langsung tanpa accordion tertutup dalam format kartu modern (**7 data per halaman** tanpa perlu scroll), lengkap dengan fitur pencarian, modal **✏️ Edit** (sinkron ke tabel `customers` & `transactions`), dan **🗑️ Hapus** (`/admin/customer/edit` & `/admin/customer/delete`).
 
 ## 3. Langkah Berikutnya
-Melakukan `git commit` dan `git push origin main` untuk memicu perakitan `.apk` rilis terbaru di GitHub Actions.
+1. Menjalankan `git add . && git commit -m "..." && git push origin main` untuk memicu build `.apk` rilis terbaru di GitHub Actions.
+2. Mengunduh dan menguji `.apk` hasil build dari GitHub Releases di perangkat Android.

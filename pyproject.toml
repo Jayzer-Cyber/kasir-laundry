@@ -1,6 +1,6 @@
 [project]
 name = "kasir-laundry"
-version = "2.3.0"
+version = "2.3.1"
 description = "Aplikasi Kasir, Pembukuan & Kontrol Stok Laundry"
 requires-python = ">=3.10"
 dependencies = ["flet>=0.80.0", "flet-webview", "flask"]
