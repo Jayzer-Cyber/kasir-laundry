@@ -32,11 +32,9 @@ jobs:
           path: ${{ steps.build.outputs.archive-path }}
           archive: false
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          repository: Jayzer-Cyber/laundry-pro-releases
-          tag_name: v${{ steps.ver.outputs.version }}
-          name: Laundry Pro v${{ steps.ver.outputs.version }}
-          files: ${{ steps.build.outputs.archive-path }}/*.apk
         env:
-          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          TAG="v${{ steps.ver.outputs.version }}"
+          gh release delete "$TAG" --repo Jayzer-Cyber/laundry-pro-releases -y 2>/dev/null || true
+          gh release create "$TAG" ${{ steps.build.outputs.archive-path }}/*.apk             --repo Jayzer-Cyber/laundry-pro-releases             --title "Laundry Pro $TAG"             --notes "Rilis otomatis Laundry Pro $TAG"
