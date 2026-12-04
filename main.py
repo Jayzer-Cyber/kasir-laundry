@@ -207,12 +207,7 @@ def main(page: ft.Page):
         content=ft.Text("Ingin menutup aplikasi?"),
         actions=[
             ft.TextButton("Batal", on_click=close_exit_dialog),
-            ft.ElevatedButton(
-                "OK",
-                bgcolor="#dc2626",
-                color="#ffffff",
-                on_click=confirm_exit_app,
-            ),
+            ft.TextButton("OK", on_click=confirm_exit_app),
         ],
         actions_alignment=ft.MainAxisAlignment.END,
     )
