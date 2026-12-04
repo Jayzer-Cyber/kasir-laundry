@@ -36,14 +36,19 @@ def inject_helpers():
 def check_update():
     try:
         ctx = ssl._create_unverified_context()
-        req = urllib.request.Request("https://api.github.com/repos/Jayzer-Cyber/kasir-laundry/releases/latest", headers={"User-Agent": "LaundryPro"})
-        with urllib.request.urlopen(req, timeout=6, context=ctx) as resp:
-            data = json.loads(resp.read().decode())
-            tag = data.get("tag_name", "")
-            apk = next((a["browser_download_url"] for a in data.get("assets", []) if a["name"].endswith(".apk")), None)
-            if tag and tag != CURRENT_VERSION and apk:
-                return jsonify({"update": True, "version": tag, "url": apk})
+        req = urllib.request.Request(
+            "https://github.comlaundry-pro-releases/releases/latest",
+            headers={"User-Agent": "Mozilla/5.0 (Linux; Android 13) LaundryPro"}
+        )
+        with urllib.request.urlopen(req, timeout=10, context=ctx) as resp:
+            final_url = resp.geturl()
+            tag = final_url.rstrip("/").split("/")[-1]
+            if tag.startswith("v") and tag != CURRENT_VERSION:
+                apk_url = f"https://github.comlaundry-pro-releases/releases/download/{tag}/LaundryPro.apk"
+                return jsonify({"update": True, "version": tag, "url": apk_url})
         return jsonify({"update": False, "version": CURRENT_VERSION})
+    except Exception as e:
+        return jsonify({"update": False, "version": CURRENT_VERSION, "error": str(e)})
     except Exception:
         return jsonify({"update": False, "version": CURRENT_VERSION})
 

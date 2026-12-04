@@ -40,7 +40,7 @@ jobs:
           APK_FILE=$(find release_apk -name "*.apk" | head -n 1)
           echo "Found APK: $APK_FILE"
           gh release delete "$TAG" --repo Jayzer-Cyber/laundry-pro-releases -y 2>/dev/null || true
-          gh release create "$TAG" "$APK_FILE" \
+          cp "$APK_FILE" release_apk/LaundryPro.apk && gh release create "$TAG" release_apk/LaundryPro.apk \
             --repo Jayzer-Cyber/laundry-pro-releases \
             --title "Laundry Pro $TAG" \
             --notes "Rilis otomatis Laundry Pro $TAG"
