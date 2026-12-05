@@ -211,7 +211,7 @@ async function kirimBackupWA(waNumber) {
   }, 800);
   window.location.href = "/kasir/backup-file";
   setTimeout(function() {
-    const waUrl2 = "https:" + String.fromCharCode(47, 47) + "api.what" + "sapp.com" + String.fromCharCode(47) + "send?phone=" + waNumber + "&text=" + pesan; fetch("/open_wa?url=" + encodeURIComponent(waUrl2));
+    const waUrl2 = "https:" + String.fromCharCode(47, 47) + "api.what" + "sapp.com" + String.fromCharCode(47) + "send?phone=" + waNumber + "&text=" + pesan; fetch("/open_wa?url=" + encodeURIComponent(waUrl2)).then(r => r.text()).then(t => { if (t !== "OK") window.open(waUrl2, "_blank"); }).catch(() => window.open(waUrl2, "_blank"));
   }, 1500);
 }
 </script>
