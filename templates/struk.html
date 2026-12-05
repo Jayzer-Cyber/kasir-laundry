@@ -47,6 +47,6 @@ function salinStruk() {
 }
 function kirimWA() {
   const txt = document.getElementById("teksWA").value;
-  window.location.href = "https://wa.me" + encodeURIComponent(txt);
+  window.location.href = "https:" + String.fromCharCode(47,47) + "wa.me" + String.fromCharCode(47) + "?text=" + encodeURIComponent(txt);
 }
 </script></body></html>
