@@ -422,7 +422,7 @@ def admin_panel():
         customers=models.get_all_customers(), cfg=models.get_receipt_settings(),
         users=models.get_all_users(),
         customers_list=[dict(r) for r in models.get_customers_summary()],
-        cust_txs=[dict(r) for r in database.get_connection().execute("SELECT customer_id AS cid, COALESCE(customer_name,"") AS cname, substr(created_at,1,10) AS dt, COALESCE(total_amount,0) AS amt FROM transactions").fetchall()], stock_logs=models.get_stock_logs_by_date(start_date, end_date)
+        cust_txs=[dict(r) for r in database.get_connection().execute("SELECT t.customer_id AS cid, COALESCE(c.name,"") AS cname, substr(t.created_at,1,10) AS dt, COALESCE(t.total_amount,0) AS amt FROM transactions t LEFT JOIN customers c ON c.id = t.customer_id").fetchall()], stock_logs=models.get_stock_logs_by_date(start_date, end_date)
     )
 
 if __name__ == "__main__":
