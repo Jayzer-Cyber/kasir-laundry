@@ -1,12 +1,11 @@
 import os
+import re
 import hmac
 import hashlib
 import uuid
-import sqlite3
 from datetime import datetime, timedelta
 from src import database
 
-# KUNCI RAHASIA MASTER (Harus sama persis dengan yang ada di ~/panel_owner.py)
 MASTER_SECRET = b"LAUNDRY_PRO_MASTER_KEY_2026_JAYZER_EXCLUSIVE"
 
 def _get_device_seed_path():
@@ -20,7 +19,6 @@ def get_device_id():
             raw = f.read().strip()
             if raw:
                 return raw
-    # Buat ID unik persisten untuk perangkat ini
     node = str(uuid.getnode())
     rand_hex = uuid.uuid4().hex[:8].upper()
     digest = hashlib.sha256(f"{node}-{rand_hex}".encode()).hexdigest()[:8].upper()
@@ -36,6 +34,29 @@ def _sign_voucher(device_id: str, plan: str) -> str:
     sig = hmac.new(MASTER_SECRET, msg, hashlib.sha256).hexdigest()[:12].upper()
     return f"{clean_plan}-{sig[:4]}-{sig[4:8]}-{sig[8:12]}"
 
+def _parse_plan_duration(plan: str):
+    p = plan.strip().upper()
+    if p == "PERM":
+        return None, "Permanen (Seumur Hidup)"
+    m = re.fullmatch(r"(\d+)(MIN|H|D|M|Y)", p)
+    if not m:
+        return False, None
+    val = int(m.group(1))
+    unit = m.group(2)
+    if val <= 0:
+        return False, None
+    if unit == "MIN":
+        return timedelta(minutes=val), f"Aktif {val} Menit"
+    if unit == "H":
+        return timedelta(hours=val), f"Aktif {val} Jam"
+    if unit == "D":
+        return timedelta(days=val), f"Aktif {val} Hari"
+    if unit == "M":
+        return timedelta(days=val * 30), f"Aktif {val} Bulan ({val * 30} Hari)"
+    if unit == "Y":
+        return timedelta(days=val * 365), f"Aktif {val} Tahun ({val * 365} Hari)"
+    return False, None
+
 def verify_and_activate(voucher_code: str):
     code = voucher_code.strip().upper()
     parts = code.split("-")
@@ -43,7 +64,8 @@ def verify_and_activate(voucher_code: str):
         return False, "Format voucher tidak valid! Contoh: PERM-XXXX-XXXX-XXXX"
 
     plan = parts[0]
-    if plan not in ("PERM", "2D", "30D", "365D"):
+    delta, label = _parse_plan_duration(plan)
+    if delta is False:
         return False, "Tipe paket voucher tidak dikenali!"
 
     dev_id = get_device_id()
@@ -52,18 +74,7 @@ def verify_and_activate(voucher_code: str):
         return False, "Kode voucher salah atau bukan untuk Device ID HP ini!"
 
     now = datetime.now()
-    if plan == "PERM":
-        exp_str = "PERMANENT"
-        label = "Permanen (Seumur Hidup)"
-    elif plan == "2D":
-        exp_str = (now + timedelta(days=2)).strftime("%Y-%m-%d %H:%M:%S")
-        label = "Trial Aktif 2 Hari"
-    elif plan == "30D":
-        exp_str = (now + timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
-        label = "Aktif 30 Hari"
-    else:
-        exp_str = (now + timedelta(days=365)).strftime("%Y-%m-%d %H:%M:%S")
-        label = "Aktif 365 Hari (1 Tahun)"
+    exp_str = "PERMANENT" if delta is None else (now + delta).strftime("%Y-%m-%d %H:%M:%S")
 
     conn = database.get_connection()
     cur = conn.cursor()
@@ -103,16 +114,13 @@ def check_license_status():
                 last_seen TEXT NOT NULL
             )
         """)
-        row = cur.fetchone() if False else cur.execute("SELECT * FROM app_license WHERE id = 1").fetchone()
+        row = cur.execute("SELECT * FROM app_license WHERE id = 1").fetchone()
         if not row:
             conn.close()
             return False, "Aplikasi belum diaktivasi.", None
-
         if row["device_id"] != dev_id:
             conn.close()
             return False, "Lisensi tidak cocok dengan perangkat ini.", None
-
-        # Verifikasi ulang tanda tangan kriptografi di DB agar tidak bisa dimanipulasi manual
         expected = _sign_voucher(dev_id, row["plan"])
         if not hmac.compare_digest(row["voucher_code"], expected):
             conn.close()
