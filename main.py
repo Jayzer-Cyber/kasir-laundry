@@ -142,10 +142,12 @@ def main(page: ft.Page):
             or any(ext in url.lower() for ext in (".apk", ".db", ".lpb"))
             or any(dom in url.lower() for dom in ("github.com", "githubusercontent.com", "releases/download", "wa.me"))
         ):
-            try:
-                page.launch_url(url, mode=ft.LaunchMode.EXTERNAL_APPLICATION)
-            except Exception:
-                page.launch_url(url)
+            async def _open_ext(u=url):
+                try:
+                    await ft.UrlLauncher().launch_url(u)
+                except Exception:
+                    pass
+            page.run_task(_open_ext)
 
     def on_web_error(e):
         if ensure_flask_ready():
