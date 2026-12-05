@@ -421,7 +421,8 @@ def admin_panel():
         services=models.get_all_services(),
         customers=models.get_all_customers(), cfg=models.get_receipt_settings(),
         users=models.get_all_users(),
-        customers_list=models.get_customers_summary(), stock_logs=models.get_stock_logs_by_date(start_date, end_date)
+        customers_list=[dict(r) for r in models.get_customers_summary()],
+        cust_txs=[dict(r) for r in database.get_connection().execute("SELECT customer_id AS cid, substr(created_at,1,10) AS dt, COALESCE(total_amount,0) AS amt FROM transactions").fetchall()], stock_logs=models.get_stock_logs_by_date(start_date, end_date)
     )
 
 if __name__ == "__main__":

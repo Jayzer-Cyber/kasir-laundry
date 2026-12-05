@@ -264,9 +264,19 @@
       <span class="badge" style="background:rgba(59,130,246,0.16);color:#3b82f6;font-weight:700;padding:4px 10px;border-radius:20px">{{customers_list|length}} Pelanggan</span>
     </div>
     {% if customers_list %}
-    <div style="display:flex;gap:6px;margin-bottom:8px">
-  <button type="button" id="sortDesc" onclick="setCustSort('desc')" style="flex:1;padding:7px 6px;border-radius:10px;border:1px solid #10b981;background:rgba(16,185,129,0.2);color:#34d399;font-size:11px;font-weight:700;cursor:pointer">🔥 Order Terbanyak</button>
-  <button type="button" id="sortAsc" onclick="setCustSort('asc')" style="flex:1;padding:7px 6px;border-radius:10px;border:1px solid var(--border,#334155);background:transparent;color:var(--muted);font-size:11px;font-weight:600;cursor:pointer">📉 Paling Sedikit</button>
+    <div style="background:rgba(148,163,184,0.06);border:1px solid var(--border,#334155);border-radius:12px;padding:8px;margin-bottom:8px">
+  <div style="font-size:11px;color:var(--muted);margin-bottom:5px;display:flex;justify-content:space-between;align-items:center">
+    <span>📅 Periode Analisis Pelanggan</span>
+    <button type="button" onclick="resetCustDate()" style="background:transparent;border:none;color:#60a5fa;font-size:11px;font-weight:700;cursor:pointer;padding:0">Reset Semua Waktu</button>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+    <input type="date" id="custStartDate" onchange="renderAdminCust(1)" style="padding:7px 8px;font-size:12px;border-radius:9px">
+    <input type="date" id="custEndDate" onchange="renderAdminCust(1)" style="padding:7px 8px;font-size:12px;border-radius:9px">
+  </div>
+</div>
+<div style="display:flex;gap:6px;margin-bottom:8px">
+  <button type="button" id="sortOrder" onclick="setCustSort('order')" style="flex:1;padding:7px 6px;border-radius:10px;border:1px solid #10b981;background:rgba(16,185,129,0.2);color:#34d399;font-size:11px;font-weight:700;cursor:pointer">🔥 Order Terbanyak</button>
+  <button type="button" id="sortOmset" onclick="setCustSort('omset')" style="flex:1;padding:7px 6px;border-radius:10px;border:1px solid var(--border,#334155);background:transparent;color:var(--muted);font-size:11px;font-weight:600;cursor:pointer">💰 Omset Terbanyak</button>
   <button type="button" id="sortAz" onclick="setCustSort('az')" style="flex:1;padding:7px 6px;border-radius:10px;border:1px solid var(--border,#334155);background:transparent;color:var(--muted);font-size:11px;font-weight:600;cursor:pointer">🔤 Nama A-Z</button>
 </div>
 <input type="text" id="adminCustSearch" oninput="renderAdminCust(1)" placeholder="🔍 Cari nama atau nomor WA..." style="margin-bottom:12px;font-size:13px;border-radius:12px;padding:10px 12px">
@@ -299,10 +309,11 @@
     </form>
     <script>
       const ADMIN_CUSTOMERS = [
-        {% for c in customers_list %}
-          { name: {{ c.name|tojson }}, phone: {{ c.phone|tojson }}, tx: {{ c.total_tx }} },
-        {% endfor %}
-      ];
+      {% for c in customers_list %}
+        { id: {{ c.id }}, name: {{ c.name|tojson }}, phone: {{ c.phone|tojson }}, tx: {{ c.total_tx }} },
+      {% endfor %}
+    ];
+    const ADMIN_CUST_TXS = {{ cust_txs|tojson }};
       let custPage = 1;
 
       function openEditCust(i) {
@@ -325,10 +336,15 @@
         }
       }
 
-      let custSortMode = "desc";
+      let custSortMode = "order";
+function resetCustDate() {
+  document.getElementById("custStartDate").value = "";
+  document.getElementById("custEndDate").value = "";
+  renderAdminCust(1);
+}
 function setCustSort(mode) {
   custSortMode = mode;
-  ["desc", "asc", "az"].forEach(m => {
+  ["order", "omset", "az"].forEach(m => {
     const btn = document.getElementById("sort" + m.charAt(0).toUpperCase() + m.slice(1));
     if (!btn) return;
     const active = (m === mode);
@@ -339,41 +355,58 @@ function setCustSort(mode) {
   });
   renderAdminCust(1);
 }
+function fmtRp(n) {
+  return "Rp " + Math.round(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
 
 function renderAdminCust(page) {
-  const searchEl = document.getElementById("adminCustSearch");
-  const q = (searchEl ? searchEl.value : "").trim().toLowerCase();
-  const byOrderDesc = ADMIN_CUSTOMERS.map((c, origIdx) => ({ name: c.name, phone: c.phone, tx: c.tx || 0, origIdx }))
-    .sort((a, b) => (b.tx - a.tx) || (a.name || "").localeCompare(b.name || ""));
-  const maxTx = byOrderDesc.length ? Math.max(1, byOrderDesc[0].tx) : 1;
-  byOrderDesc.forEach((c, idx) => { c.rank = idx + 1; });
+  const q = (document.getElementById("adminCustSearch")?.value || "").trim().toLowerCase();
+  const sDate = (document.getElementById("custStartDate")?.value || "").trim();
+  const eDate = (document.getElementById("custEndDate")?.value || "").trim();
 
-  let ordered = byOrderDesc.slice();
-  if (custSortMode === "asc") ordered.sort((a, b) => (a.tx - b.tx) || (a.name || "").localeCompare(b.name || ""));
-  else if (custSortMode === "az") ordered.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  const statsMap = {};
+  ADMIN_CUST_TXS.forEach(t => {
+    if (sDate && t.dt < sDate) return;
+    if (eDate && t.dt > eDate) return;
+    if (!statsMap[t.cid]) statsMap[t.cid] = { tx: 0, omset: 0 };
+    statsMap[t.cid].tx += 1;
+    statsMap[t.cid].omset += Number(t.amt || 0);
+  });
 
-  const filtered = q ? ordered.filter(c => (c.name || "").toLowerCase().includes(q) || (c.phone || "").toLowerCase().includes(q)) : ordered;
+  let enriched = ADMIN_CUSTOMERS.map((c, origIdx) => {
+    const st = statsMap[c.id] || { tx: 0, omset: 0 };
+    return { id: c.id, name: c.name, phone: c.phone, tx: st.tx, omset: st.omset, origIdx };
+  });
+  if (sDate || eDate) enriched = enriched.filter(c => c.tx > 0);
+
+  if (custSortMode === "omset") enriched.sort((a, b) => (b.omset - a.omset) || (b.tx - a.tx) || (a.name || "").localeCompare(b.name || ""));
+  else if (custSortMode === "az") enriched.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  else enriched.sort((a, b) => (b.tx - a.tx) || (b.omset - a.omset) || (a.name || "").localeCompare(b.name || ""));
+
+  const maxVal = enriched.length ? Math.max(1, custSortMode === "omset" ? enriched[0].omset : enriched[0].tx) : 1;
+  enriched.forEach((c, idx) => { c.rank = idx + 1; });
+
+  const filtered = q ? enriched.filter(c => (c.name || "").toLowerCase().includes(q) || (c.phone || "").toLowerCase().includes(q)) : enriched;
   const totalPages = Math.max(1, Math.ceil(filtered.length / 7));
   custPage = Math.min(Math.max(1, page), totalPages);
   const slice = filtered.slice((custPage - 1) * 7, custPage * 7);
 
   const listEl = document.getElementById("adminCustList");
   if (listEl) {
-    if (slice.length === 0) {
-      listEl.innerHTML = "<div style=\"text-align:center;color:var(--muted);padding:16px\">Pelanggan tidak ditemukan.</div>";
+    if (!slice.length) {
+      listEl.innerHTML = "<div style=\"text-align:center;color:var(--muted);padding:16px\">Tidak ada data pelanggan pada periode ini.</div>";
     } else {
-      listEl.innerHTML = slice.map(function(c) {
+      listEl.innerHTML = slice.map(c => {
         const medal = c.rank === 1 ? "🥇" : (c.rank === 2 ? "🥈" : (c.rank === 3 ? "🥉" : "#" + c.rank));
         const badgeBg = c.rank === 1 ? "rgba(245,158,11,0.22);color:#fbbf24" : (c.rank === 2 ? "rgba(148,163,184,0.22);color:#e2e8f0" : (c.rank === 3 ? "rgba(217,119,6,0.22);color:#fdba74" : "rgba(59,130,246,0.18);color:#60a5fa"));
-        const pct = Math.max(8, Math.round((c.tx / maxTx) * 100));
-        const phoneTxt = c.phone ? ("WA: " + c.phone) : "Tanpa No. WA";
+        const pct = Math.max(8, Math.round(((custSortMode === "omset" ? c.omset : c.tx) / maxVal) * 100));
         return "<div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:rgba(148,163,184,0.07);border:1px solid var(--border,#334155);border-radius:14px\">" +
           "<div style=\"display:flex;align-items:center;gap:8px;min-width:0;flex:1\">" +
             "<div style=\"min-width:36px;height:36px;padding:0 4px;border-radius:10px;background:" + badgeBg + ";font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0\">" + medal + "</div>" +
             "<div style=\"min-width:0;flex:1\">" +
               "<div style=\"font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\">" + c.name + "</div>" +
-              "<div style=\"font-size:11px;color:var(--muted);margin-top:2px\">" + phoneTxt + " • <span style=\"color:#10b981;font-weight:700\">" + c.tx + "x Order</span></div>" +
-              "<div style=\"height:4px;background:rgba(148,163,184,0.18);border-radius:99px;margin-top:5px;overflow:hidden\"><div style=\"height:100%;width:" + pct + "%;background:linear-gradient(90deg,#10b981,#3b82f6);border-radius:99px\"></div></div>" +
+              "<div style=\"font-size:11px;color:var(--muted);margin-top:2px\">" + (c.phone ? "WA: " + c.phone : "Tanpa WA") + " • <span style=\"color:#34d399;font-weight:700\">" + c.tx + "x</span> • <span style=\"color:#fbbf24;font-weight:700\">" + fmtRp(c.omset) + "</span></div>" +
+              "<div style=\"height:4px;background:rgba(148,163,184,0.18);border-radius:99px;margin-top:5px;overflow:hidden\"><div style=\"height:100%;width:" + pct + "%;background:linear-gradient(90deg,#10b981,#f59e0b);border-radius:99px\"></div></div>" +
             "</div>" +
           "</div>" +
           "<div style=\"display:flex;gap:6px;flex-shrink:0\">" +
@@ -384,12 +417,9 @@ function renderAdminCust(page) {
       }).join("");
     }
   }
-  const infoEl = document.getElementById("custPageInfo");
-  if (infoEl) infoEl.innerText = "Hal " + custPage + " / " + totalPages + " (" + filtered.length + " data)";
-  const prevBtn = document.getElementById("btnPrevCust");
-  const nextBtn = document.getElementById("btnNextCust");
-  if (prevBtn) prevBtn.disabled = custPage <= 1;
-  if (nextBtn) nextBtn.disabled = custPage >= totalPages;
+  document.getElementById("custPageInfo").innerText = "Hal " + custPage + " / " + totalPages + " (" + filtered.length + " data)";
+  document.getElementById("btnPrevCust").disabled = custPage <= 1;
+  document.getElementById("btnNextCust").disabled = custPage >= totalPages;
 }
 
 function changeCustPage(d) { renderAdminCust(custPage + d); }
