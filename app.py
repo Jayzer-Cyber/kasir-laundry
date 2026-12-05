@@ -279,7 +279,6 @@ def admin_edit_customer():
     if new_name:
         conn = database.get_connection()
         conn.execute("UPDATE customers SET name = ?, phone = ? WHERE name = ? AND phone = ?", (new_name, new_phone, old_name, old_phone))
-        conn.execute("UPDATE transactions SET customer_name = ?, customer_phone = ? WHERE customer_name = ? AND customer_phone = ?", (new_name, new_phone, old_name, old_phone))
         conn.commit()
         conn.close()
         flash(f"Data pelanggan {new_name} diperbarui!", "success")
