@@ -211,7 +211,7 @@ async function kirimBackupWA(waNumber) {
   }, 800);
   window.location.href = "/kasir/backup-file";
   setTimeout(function() {
-    window.location.href = "whatsapp://send?phone=" + waNumber + "&text=" + pesan;
+    const waUrl2 = "https:" + String.fromCharCode(47, 47) + "api.what" + "sapp.com" + String.fromCharCode(47) + "send?phone=" + waNumber + "&text=" + pesan; fetch("/open_wa?url=" + encodeURIComponent(waUrl2));
   }, 1500);
 }
 </script>

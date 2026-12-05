@@ -51,7 +51,7 @@ function kirimWA() {
   const formatted = bt + "\n" + raw + "\n" + bt;
   let hp = "{{ trx.customer_phone if trx and trx.customer_phone else '' }}".replace(/\D/g, "");
   if (hp.startsWith("0")) hp = "62" + hp.slice(1);
-  const base = "https:" + String.fromCharCode(47, 47) + "wa.me" + String.fromCharCode(47);
-  window.location.href = hp ? (base + hp + "?text=" + encodeURIComponent(formatted)) : (base + "?text=" + encodeURIComponent(formatted));
+  const base = "https:" + String.fromCharCode(47, 47) + "api.what" + "sapp.com" + String.fromCharCode(47) + "send?phone=";
+  const waUrl = hp ? (base + hp + "&text=" + encodeURIComponent(formatted)) : (base + "&text=" + encodeURIComponent(formatted)); fetch("/open_wa?url=" + encodeURIComponent(waUrl));
 }
 </script></body></html>

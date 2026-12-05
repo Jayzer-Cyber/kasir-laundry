@@ -288,6 +288,18 @@ def main(page: ft.Page):
 
     page.on_app_lifecycle_state_change = on_lifecycle
     page.views.clear()
+    async def _poll_wa_queue():
+        import asyncio
+        while True:
+            try:
+                if getattr(web_app, "OPEN_WA_QUEUE", None):
+                    u = web_app.OPEN_WA_QUEUE.pop(0)
+                    await ft.UrlLauncher().launch_url(u)
+            except Exception:
+                pass
+            await asyncio.sleep(0.25)
+
+    page.run_task(_poll_wa_queue)
     page.views.append(main_view)
     page.update()
 
