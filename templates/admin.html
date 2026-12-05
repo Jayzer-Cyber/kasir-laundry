@@ -16,7 +16,7 @@
   {% endwith %}
 
   <div class="card">
-    <h3>1. Laporan Keuangan & Detail Transaksi</h3>
+    <h3>📊 Laporan Keuangan & Detail Transaksi</h3>
     <form class="row" style="margin-bottom:10px;align-items:center">
       <div><small style="color:var(--muted)">Dari Tanggal</small><input type="date" name="start_date" value="{{start_date}}" style="margin:0"></div>
       <div><small style="color:var(--muted)">Sampai Tanggal</small><input type="date" name="end_date" value="{{end_date}}" style="margin:0"></div>
@@ -135,7 +135,7 @@
   </div>
 
   <div class="card">
-    <h3>2. Warna Tema Aplikasi</h3>
+    <h3>🎨 Warna Tema Aplikasi</h3>
     <div class="row">
       <button onclick="setAccent('blue')" class="btn btn-sm" style="background:#1976d2">Biru</button>
       <button onclick="setAccent('green')" class="btn btn-sm" style="background:#15803d">Hijau</button>
@@ -169,7 +169,7 @@
   </div>
 
   <div class="card">
-    <h3>3. Setting Kertas & Teks Struk</h3>
+    <h3>🖨️ Setting Kertas & Teks Struk</h3>
     <form method="post">
       <input type="hidden" name="act" value="struk">
       <select name="width">
@@ -200,7 +200,7 @@
   </div>
 
   <div class="card">
-    <h3>4. Harga Paket & Tambah Layanan/Barang</h3>
+    <h3>🏷️ Harga Paket & Tambah Layanan/Barang</h3>
     {% for s in services %}
     <form method="post" style="display:flex;gap:6px;margin-bottom:8px;align-items:center">
       <input type="hidden" name="act" value="harga"><input type="hidden" name="sid" value="{{s.id}}">
@@ -219,7 +219,7 @@
   </div>
 
   <div class="card">
-    <h3>5. Manajemen Akun Admin & Kasir</h3>
+    <h3>👥 Manajemen Akun Admin & Kasir</h3>
     <table>
       <thead><tr><th>Username</th><th>Role</th><th>Ubah Sandi & Hapus</th></tr></thead>
       <tbody>
@@ -260,11 +260,16 @@
   </div>
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <h3 style="margin:0">6. Data Pelanggan Terdaftar</h3>
+      <h3 style="margin:0">🏆 Peringkat & Data Pelanggan</h3>
       <span class="badge" style="background:rgba(59,130,246,0.16);color:#3b82f6;font-weight:700;padding:4px 10px;border-radius:20px">{{customers_list|length}} Pelanggan</span>
     </div>
     {% if customers_list %}
-    <input type="text" id="adminCustSearch" oninput="renderAdminCust(1)" placeholder="🔍 Cari nama atau nomor WA..." style="margin-bottom:12px;font-size:13px;border-radius:12px;padding:10px 12px">
+    <div style="display:flex;gap:6px;margin-bottom:8px">
+  <button type="button" id="sortDesc" onclick="setCustSort('desc')" style="flex:1;padding:7px 6px;border-radius:10px;border:1px solid #10b981;background:rgba(16,185,129,0.2);color:#34d399;font-size:11px;font-weight:700;cursor:pointer">🔥 Order Terbanyak</button>
+  <button type="button" id="sortAsc" onclick="setCustSort('asc')" style="flex:1;padding:7px 6px;border-radius:10px;border:1px solid var(--border,#334155);background:transparent;color:var(--muted);font-size:11px;font-weight:600;cursor:pointer">📉 Paling Sedikit</button>
+  <button type="button" id="sortAz" onclick="setCustSort('az')" style="flex:1;padding:7px 6px;border-radius:10px;border:1px solid var(--border,#334155);background:transparent;color:var(--muted);font-size:11px;font-weight:600;cursor:pointer">🔤 Nama A-Z</button>
+</div>
+<input type="text" id="adminCustSearch" oninput="renderAdminCust(1)" placeholder="🔍 Cari nama atau nomor WA..." style="margin-bottom:12px;font-size:13px;border-radius:12px;padding:10px 12px">
     <div id="adminCustList" style="display:flex;flex-direction:column;gap:7px"></div>
     <div id="adminCustPager" style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:12px">
       <button type="button" id="btnPrevCust" class="btn btn-sm btn-outline" style="width:auto;padding:6px 14px;border-radius:10px" onclick="changeCustPage(-1)">◀ Prev</button>
@@ -320,58 +325,81 @@
         }
       }
 
-      function renderAdminCust(page) {
-        const searchEl = document.getElementById("adminCustSearch");
-        const q = (searchEl ? searchEl.value : "").trim().toLowerCase();
-        const mapped = ADMIN_CUSTOMERS.map(function(c, origIdx) {
-          return { name: c.name, phone: c.phone, tx: c.tx, origIdx: origIdx };
-        });
-        const filtered = q
-          ? mapped.filter(function(c) { return (c.name || "").toLowerCase().includes(q) || (c.phone || "").toLowerCase().includes(q); })
-          : mapped;
+      let custSortMode = "desc";
+function setCustSort(mode) {
+  custSortMode = mode;
+  ["desc", "asc", "az"].forEach(m => {
+    const btn = document.getElementById("sort" + m.charAt(0).toUpperCase() + m.slice(1));
+    if (!btn) return;
+    const active = (m === mode);
+    btn.style.borderColor = active ? "#10b981" : "var(--border,#334155)";
+    btn.style.background = active ? "rgba(16,185,129,0.2)" : "transparent";
+    btn.style.color = active ? "#34d399" : "var(--muted)";
+    btn.style.fontWeight = active ? "700" : "600";
+  });
+  renderAdminCust(1);
+}
 
-        const totalPages = Math.max(1, Math.ceil(filtered.length / 7));
-        custPage = Math.min(Math.max(1, page), totalPages);
-        const slice = filtered.slice((custPage - 1) * 7, custPage * 7);
+function renderAdminCust(page) {
+  const searchEl = document.getElementById("adminCustSearch");
+  const q = (searchEl ? searchEl.value : "").trim().toLowerCase();
+  const byOrderDesc = ADMIN_CUSTOMERS.map((c, origIdx) => ({ name: c.name, phone: c.phone, tx: c.tx || 0, origIdx }))
+    .sort((a, b) => (b.tx - a.tx) || (a.name || "").localeCompare(b.name || ""));
+  const maxTx = byOrderDesc.length ? Math.max(1, byOrderDesc[0].tx) : 1;
+  byOrderDesc.forEach((c, idx) => { c.rank = idx + 1; });
 
-        const listEl = document.getElementById("adminCustList");
-        if (listEl) {
-          if (slice.length === 0) {
-            listEl.innerHTML = "<div style=\"text-align:center;color:var(--muted);padding:16px\">Pelanggan tidak ditemukan.</div>";
-          } else {
-            listEl.innerHTML = slice.map(function(c) {
-              const initial = (c.name || "?").charAt(0).toUpperCase();
-              const phoneTxt = c.phone ? ("WA: " + c.phone) : "Tanpa No. WA";
-              return "<div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;background:rgba(148,163,184,0.07);border:1px solid var(--border,#334155);border-radius:14px\">" +
-                "<div style=\"display:flex;align-items:center;gap:7px;min-width:0;flex:1\">" +
-                  "<div style=\"width:34px;height:34px;border-radius:10px;background:rgba(59,130,246,0.18);color:#3b82f6;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0\">" + initial + "</div>" +
-                  "<div style=\"min-width:0;flex:1\">" +
-                    "<div style=\"font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\">" + c.name + "</div>" +
-                    "<div style=\"font-size:11.5px;color:var(--muted);margin-top:2px\">" + phoneTxt + " • <span style=\"color:#10b981;font-weight:700\">" + c.tx + "x Order</span></div>" +
-                  "</div>" +
-                "</div>" +
-                "<div style=\"display:flex;gap:6px;flex-shrink:0\">" +
-                  "<button type=\"button\" class=\"btn btn-sm btn-outline\" style=\"width:auto;padding:6px 10px;border-radius:9px\" onclick=\"openEditCust(" + c.origIdx + ")\">✏️</button>" +
-                  "<button type=\"button\" class=\"btn btn-sm btn-red\" style=\"width:auto;padding:6px 10px;border-radius:9px\" onclick=\"confirmDeleteCust(" + c.origIdx + ")\">🗑️</button>" +
-                "</div>" +
-              "</div>";
-            }).join("");
-          }
-        }
+  let ordered = byOrderDesc.slice();
+  if (custSortMode === "asc") ordered.sort((a, b) => (a.tx - b.tx) || (a.name || "").localeCompare(b.name || ""));
+  else if (custSortMode === "az") ordered.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
 
-        document.getElementById("custPageInfo").innerText = "Hal " + custPage + " / " + totalPages + " (" + filtered.length + " data)";
-        document.getElementById("btnPrevCust").disabled = (custPage <= 1);
-        document.getElementById("btnNextCust").disabled = (custPage >= totalPages);
-      }
+  const filtered = q ? ordered.filter(c => (c.name || "").toLowerCase().includes(q) || (c.phone || "").toLowerCase().includes(q)) : ordered;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / 7));
+  custPage = Math.min(Math.max(1, page), totalPages);
+  const slice = filtered.slice((custPage - 1) * 7, custPage * 7);
 
-      function changeCustPage(d) { renderAdminCust(custPage + d); }
+  const listEl = document.getElementById("adminCustList");
+  if (listEl) {
+    if (slice.length === 0) {
+      listEl.innerHTML = "<div style=\"text-align:center;color:var(--muted);padding:16px\">Pelanggan tidak ditemukan.</div>";
+    } else {
+      listEl.innerHTML = slice.map(function(c) {
+        const medal = c.rank === 1 ? "🥇" : (c.rank === 2 ? "🥈" : (c.rank === 3 ? "🥉" : "#" + c.rank));
+        const badgeBg = c.rank === 1 ? "rgba(245,158,11,0.22);color:#fbbf24" : (c.rank === 2 ? "rgba(148,163,184,0.22);color:#e2e8f0" : (c.rank === 3 ? "rgba(217,119,6,0.22);color:#fdba74" : "rgba(59,130,246,0.18);color:#60a5fa"));
+        const pct = Math.max(8, Math.round((c.tx / maxTx) * 100));
+        const phoneTxt = c.phone ? ("WA: " + c.phone) : "Tanpa No. WA";
+        return "<div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:rgba(148,163,184,0.07);border:1px solid var(--border,#334155);border-radius:14px\">" +
+          "<div style=\"display:flex;align-items:center;gap:8px;min-width:0;flex:1\">" +
+            "<div style=\"min-width:36px;height:36px;padding:0 4px;border-radius:10px;background:" + badgeBg + ";font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0\">" + medal + "</div>" +
+            "<div style=\"min-width:0;flex:1\">" +
+              "<div style=\"font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\">" + c.name + "</div>" +
+              "<div style=\"font-size:11px;color:var(--muted);margin-top:2px\">" + phoneTxt + " • <span style=\"color:#10b981;font-weight:700\">" + c.tx + "x Order</span></div>" +
+              "<div style=\"height:4px;background:rgba(148,163,184,0.18);border-radius:99px;margin-top:5px;overflow:hidden\"><div style=\"height:100%;width:" + pct + "%;background:linear-gradient(90deg,#10b981,#3b82f6);border-radius:99px\"></div></div>" +
+            "</div>" +
+          "</div>" +
+          "<div style=\"display:flex;gap:6px;flex-shrink:0\">" +
+            "<button type=\"button\" class=\"btn btn-sm btn-outline\" style=\"width:auto;padding:6px 10px;border-radius:9px\" onclick=\"openEditCust(" + c.origIdx + ")\">✏️</button>" +
+            "<button type=\"button\" class=\"btn btn-sm btn-red\" style=\"width:auto;padding:6px 10px;border-radius:9px\" onclick=\"confirmDeleteCust(" + c.origIdx + ")\">🗑️</button>" +
+          "</div>" +
+        "</div>";
+      }).join("");
+    }
+  }
+  const infoEl = document.getElementById("custPageInfo");
+  if (infoEl) infoEl.innerText = "Hal " + custPage + " / " + totalPages + " (" + filtered.length + " data)";
+  const prevBtn = document.getElementById("btnPrevCust");
+  const nextBtn = document.getElementById("btnNextCust");
+  if (prevBtn) prevBtn.disabled = custPage <= 1;
+  if (nextBtn) nextBtn.disabled = custPage >= totalPages;
+}
+
+function changeCustPage(d) { renderAdminCust(custPage + d); }
       renderAdminCust(1);
     </script>
     {% else %}<div style="font-size:12px;color:var(--muted);padding:12px 0;text-align:center">Belum ada data pelanggan.</div>{% endif %}
   </div>
 
   <div class="card">
-    <h3>7. Backup, Restore & Reset Database</h3>
+    <h3>💾 Backup, Restore & Reset Database</h3>
   <div style="font-size:12px;color:#64748b;margin-bottom:10px;">
     Simpan file backup ke folder Download/Drive agar tetap aman meskipun aplikasi di-uninstall.
   </div>
