@@ -288,18 +288,26 @@ def main(page: ft.Page):
 
     page.on_app_lifecycle_state_change = on_lifecycle
     page.views.clear()
-    async def _poll_wa_queue():
-        import asyncio
-        while True:
+    def _direct_open_url(target_url):
+        async def _run():
             try:
-                if getattr(web_app, "OPEN_WA_QUEUE", None):
-                    u = web_app.OPEN_WA_QUEUE.pop(0)
-                    await ft.UrlLauncher().launch_url(u)
-            except Exception:
-                pass
-            await asyncio.sleep(0.25)
+                if hasattr(page, "launch_url_async"):
+                    await page.launch_url_async(target_url)
+                elif hasattr(page, "launch_url"):
+                    res = page.launch_url(target_url)
+                    if hasattr(res, "__await__"):
+                        await res
+                else:
+                    await ft.UrlLauncher().launch_url(target_url)
+            except Exception as err:
+                try:
+                    page.snack_bar = ft.SnackBar(ft.Text(f"Gagal buka WA: {err}"), open=True)
+                    page.update()
+                except Exception:
+                    pass
+        page.run_task(_run)
 
-    page.run_task(_poll_wa_queue)
+    web_app.OPEN_URL_HANDLER = _direct_open_url
     page.views.append(main_view)
     page.update()
 

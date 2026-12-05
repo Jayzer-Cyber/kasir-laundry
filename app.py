@@ -425,14 +425,15 @@ def admin_panel():
         cust_txs=[dict(r) for r in database.get_connection().execute("SELECT t.customer_id AS cid, COALESCE(c.name, '') AS cname, substr(t.created_at,1,10) AS dt, COALESCE(t.total_amount,0) AS amt FROM transactions t LEFT JOIN customers c ON c.id = t.customer_id").fetchall()], stock_logs=models.get_stock_logs_by_date(start_date, end_date)
     )
 
-OPEN_WA_QUEUE = []
+OPEN_URL_HANDLER = None
 
 @app.route("/open_wa")
 def open_wa():
     u = request.args.get("url", "").strip()
-    if u:
-        OPEN_WA_QUEUE.append(u)
-    return ("", 204)
+    if u and callable(OPEN_URL_HANDLER):
+        OPEN_URL_HANDLER(u)
+        return ("OK", 200)
+    return ("NO_HANDLER", 200)
 
 if __name__ == "__main__":
     database.init_db(); database.init_settings(); database.init_stock()
