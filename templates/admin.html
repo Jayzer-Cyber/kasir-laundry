@@ -267,15 +267,15 @@
     <div style="background:rgba(148,163,184,0.06);border:1px solid var(--border,#334155);border-radius:12px;padding:8px;margin-bottom:8px">
   <div style="font-size:11px;color:var(--muted);margin-bottom:5px;display:flex;justify-content:space-between;align-items:center">
     <span>📅 Periode Analisis Pelanggan</span>
-    <div style="display:flex;gap:8px">
-      <button type="button" onclick="setCustPreset('today')" style="background:transparent;border:none;color:#34d399;font-size:11px;font-weight:700;cursor:pointer;padding:0">Hari Ini</button>
-      <button type="button" onclick="setCustPreset('month')" style="background:transparent;border:none;color:#fbbf24;font-size:11px;font-weight:700;cursor:pointer;padding:0">Bulan Ini</button>
-      <button type="button" onclick="resetCustDate()" style="background:transparent;border:none;color:#60a5fa;font-size:11px;font-weight:700;cursor:pointer;padding:0">Semua</button>
-    </div>
   </div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-    <input type="date" id="custStartDate" onchange="renderAdminCust(1)" style="padding:7px 8px;font-size:12px;border-radius:9px">
-    <input type="date" id="custEndDate" onchange="renderAdminCust(1)" style="padding:7px 8px;font-size:12px;border-radius:9px">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
+    <input type="date" id="custStartDate" onchange="clearPresetHighlight();renderAdminCust(1)" style="padding:7px 8px;font-size:12px;border-radius:9px">
+    <input type="date" id="custEndDate" onchange="clearPresetHighlight();renderAdminCust(1)" style="padding:7px 8px;font-size:12px;border-radius:9px">
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
+    <button type="button" id="preToday" onclick="setCustPreset('today')" style="padding:6px;border-radius:8px;border:1px solid var(--border,#334155);background:transparent;color:#34d399;font-size:11px;font-weight:700;cursor:pointer">Hari Ini</button>
+    <button type="button" id="preMonth" onclick="setCustPreset('month')" style="padding:6px;border-radius:8px;border:1px solid var(--border,#334155);background:transparent;color:#fbbf24;font-size:11px;font-weight:700;cursor:pointer">Bulan Ini</button>
+    <button type="button" id="preAll" onclick="resetCustDate()" style="padding:6px;border-radius:8px;border:1px solid #3b82f6;background:rgba(59,130,246,0.2);color:#60a5fa;font-size:11px;font-weight:700;cursor:pointer">Semua</button>
   </div>
 </div>
 <div style="display:flex;gap:6px;margin-bottom:8px">
@@ -341,17 +341,30 @@
       }
 
       let custSortMode = "order";
+function clearPresetHighlight() {
+  ["preToday", "preMonth", "preAll"].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) { b.style.borderColor = "var(--border,#334155)"; b.style.background = "transparent"; }
+  });
+}
+function highlightPreset(id, hex) {
+  clearPresetHighlight();
+  const b = document.getElementById(id);
+  if (b) { b.style.borderColor = hex; b.style.background = hex + "33"; }
+}
 function setCustPreset(p) {
   const now = new Date();
   const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, "0"), d = String(now.getDate()).padStart(2, "0");
   const today = y + "-" + m + "-" + d;
   document.getElementById("custStartDate").value = (p === "month") ? (y + "-" + m + "-01") : today;
   document.getElementById("custEndDate").value = today;
+  highlightPreset(p === "month" ? "preMonth" : "preToday", p === "month" ? "#f59e0b" : "#10b981");
   renderAdminCust(1);
 }
 function resetCustDate() {
   document.getElementById("custStartDate").value = "";
   document.getElementById("custEndDate").value = "";
+  highlightPreset("preAll", "#3b82f6");
   renderAdminCust(1);
 }
 function setCustSort(mode) {
