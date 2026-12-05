@@ -200,6 +200,15 @@ async function kirimBackupWA(waNumber) {
     hint.style.display = "block";
     hint.innerHTML = "✅ File <b>" + fileName + "</b> sedang diunduh ke folder <b>Download</b>. Setelah WhatsApp terbuka, tekan ikon <b>Klip / Dokumen</b> lalu pilih file tersebut.";
   }
+  const a = document.createElement("a");
+  a.href = "/kasir/backup-file";
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => {
+    window.location.href = "https://wa.me" + waNumber + "?text=" + pesan;
+  }, 800);
   window.location.href = "/kasir/backup-file";
   setTimeout(function() {
     window.location.href = "whatsapp://send?phone=" + waNumber + "&text=" + pesan;
