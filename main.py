@@ -149,7 +149,7 @@ def main(page: ft.Page):
                     pass
             page.run_task(_open_ext)
             if url.startswith("whatsapp:") or "wa.me" in url.lower():
-                wv.load_url(f"http://127.0.0.1:{PORT}")
+                wv.url = f"http://127.0.0.1:{PORT}"; wv.reload()
 
     def on_web_error(e):
         if ensure_flask_ready():
