@@ -137,10 +137,37 @@ def main(page: ft.Page):
 
     def on_nav(e):
         url = str(getattr(e, "data", None) or getattr(e, "url", None) or "")
+        low = url.lower()
+        if "wa.me/" in low or "api.whatsapp.com" in low or low.startswith("whatsapp://"):
+            target = url
+            if low.startswith("whatsapp://send/?"):
+                target = "https://api.whatsapp.com/send?" + url.split("whatsapp://send/?", 1)[1]
+            elif low.startswith("whatsapp://send?"):
+                target = "https://api.whatsapp.com/send?" + url.split("whatsapp://send?", 1)[1]
+            elif "wa.me/" in low:
+                part = url.split("wa.me/", 1)[1]
+                if "?" in part:
+                    num, qs = part.split("?", 1)
+                    target = f"https://api.whatsapp.com/send?phone={num}&{qs}"
+                else:
+                    target = f"https://api.whatsapp.com/send?phone={part}"
+            async def _open_wa(u=target):
+                try:
+                    await ft.UrlLauncher().launch_url(u)
+                except Exception:
+                    pass
+            page.run_task(_open_wa)
+            try:
+                wv.go_back()
+            except Exception:
+                wv.url = f"http://127.0.0.1:{PORT}"
+                wv.reload()
+            return
+
         if (
-            any(url.startswith(p) for p in ("rawbt:", "whatsapp:"))
-            or any(ext in url.lower() for ext in (".apk", ".db", ".lpb"))
-            or any(dom in url.lower() for dom in ("github.com", "githubusercontent.com", "releases/download", "wa.me"))
+            url.startswith("rawbt:")
+            or any(ext in low for ext in (".apk", ".db", ".lpb"))
+            or any(dom in low for dom in ("github.com", "githubusercontent.com", "releases/download"))
         ):
             async def _open_ext(u=url):
                 try:
@@ -148,8 +175,6 @@ def main(page: ft.Page):
                 except Exception:
                     pass
             page.run_task(_open_ext)
-            if url.startswith("whatsapp:") or "wa.me" in url.lower():
-                wv.url = f"http://127.0.0.1:{PORT}"; wv.reload()
 
     def on_web_error(e):
         if ensure_flask_ready():
