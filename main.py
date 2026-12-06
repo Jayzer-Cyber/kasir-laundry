@@ -307,6 +307,16 @@ def main(page: ft.Page):
                     pass
         page.run_task(_run)
 
+    def on_pick(e: ft.FilePickerResultEvent):
+        if e.files:
+            fp = e.files[0].path.replace("\\", "\\\\").replace("'", "\\'")
+            fn = e.files[0].name.replace("'", "\\'")
+            page.run_task(_exec_js_back, f"window.doRestorePath('{fp}', '{fn}');")
+    bp = ft.FilePicker(on_result=on_pick)
+    page.overlay.append(bp)
+    def _pick():
+        page.run_task(lambda: bp.pick_files(dialog_title="Pilih File Backup"))
+    web_app.PICK_FILE_HANDLER = _pick
     web_app.OPEN_URL_HANDLER = _direct_open_url
     page.views.append(main_view)
     page.update()

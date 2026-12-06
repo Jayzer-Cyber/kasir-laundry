@@ -511,6 +511,16 @@ def open_wa():
         return ("OK", 200)
     return ("NO_HANDLER", 200)
 
+
+@app.route("/pick_backup_file", methods=["POST"])
+def pick_backup_file():
+    if "user" not in session or session["user"]["role"] != "ADMIN":
+        return jsonify({"ok": False, "msg": "Unauthorized"}), 403
+    if callable(PICK_FILE_HANDLER):
+        PICK_FILE_HANDLER()
+        return jsonify({"ok": True})
+    return jsonify({"ok": False, "msg": "NO_PICKER"})
+
 if __name__ == "__main__":
     database.init_db(); database.init_settings(); database.init_stock()
     app.run(host="127.0.0.1", port=5000, debug=False)
