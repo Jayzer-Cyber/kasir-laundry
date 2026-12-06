@@ -603,6 +603,6 @@ const savedTab = sessionStorage.getItem("kasir_active_tab");
 let _fL=null;
 function konfirmasiLunasi(b){const f=b.closest("form");_fL=f;const m=f.querySelector("select[name=payment_method]");document.getElementById("klInv").textContent=f.dataset.inv;document.getElementById("klName").textContent=f.dataset.name;document.getElementById("klTotal").textContent=f.dataset.total;document.getElementById("klMethod").textContent=m?m.value:"CASH";document.getElementById("mLunasi").style.display="flex";}
 function tutupLunasi(){document.getElementById("mLunasi").style.display="none";_fL=null;}
-function prosesLunasi(){if(_fL){sessionStorage.setItem("force_refresh_pelunasan","1");_fL.submit();}}
-window.addEventListener("pageshow",function(){if(sessionStorage.getItem("force_refresh_pelunasan")==="1"){sessionStorage.removeItem("force_refresh_pelunasan");const u=new URL(location.href);u.searchParams.set("open_pelunasan","1");u.searchParams.set("_t",Date.now());location.replace(u.toString());}});
+function prosesLunasi(){if(_fL){sessionStorage.setItem("kasir_reload_tab","open_pelunasan");_fL.submit();}}
+window.addEventListener("pageshow",function(){const rt=sessionStorage.getItem("kasir_reload_tab");if(rt){sessionStorage.removeItem("kasir_reload_tab");const u=new URL(location.origin+"/");u.searchParams.set(rt,"1");u.searchParams.set("_t",Date.now());location.replace(u.toString());}});
 </script></body></html>
