@@ -211,7 +211,13 @@ def kelola_stok():
 def admin_edit_tx():
     if "user" not in session or session["user"]["role"] != "ADMIN": return redirect(url_for("dashboard"))
     inv = request.form["inv"]
-    models.edit_transaction_admin(inv, float(request.form["qty"]), request.form["payment_status"], session["user"]["username"])
+    raw_qty = (request.form.get("qty") or "0").replace(",", ".").strip()
+    try:
+        qty_val = float(raw_qty)
+    except ValueError:
+        flash("Format jumlah/berat tidak valid!", "danger")
+        return redirect(url_for("admin_panel"))
+    models.edit_transaction_admin(inv, qty_val, request.form["payment_status"], session["user"]["username"])
     flash(f"Invoice {inv} berhasil diperbarui!", "success")
     return redirect(url_for("admin_panel"))
 
@@ -274,13 +280,17 @@ def kasir_backup_file():
 def admin_edit_customer():
     if "user" not in session or session["user"]["role"] != "ADMIN":
         return redirect(url_for("dashboard"))
+    cust_id = (request.form.get("cust_id") or "").strip()
     old_name = (request.form.get("old_name") or "").strip()
     old_phone = (request.form.get("old_phone") or "").strip()
     new_name = (request.form.get("new_name") or "").strip()
-    new_phone = (request.form.get("new_phone") or "").strip()
+    new_phone = (request.form.get("new_phone") or "").strip() or "-"
     if new_name:
         conn = database.get_connection()
-        conn.execute("UPDATE customers SET name = ?, phone = ? WHERE name = ? AND phone = ?", (new_name, new_phone, old_name, old_phone))
+        if cust_id.isdigit():
+            conn.execute("UPDATE customers SET name = ?, phone = ? WHERE id = ?", (new_name, new_phone, int(cust_id)))
+        else:
+            conn.execute("UPDATE customers SET name = ?, phone = ? WHERE TRIM(name) = ? AND COALESCE(NULLIF(TRIM(phone), '-'), '') = ?", (new_name, new_phone, old_name, "" if old_phone == "-" else old_phone))
         conn.commit()
         conn.close()
         flash(f"Data pelanggan {new_name} diperbarui!", "success")

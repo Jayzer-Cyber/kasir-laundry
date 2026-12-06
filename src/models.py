@@ -260,7 +260,22 @@ def edit_transaction_admin(inv, new_qty, new_pay_status, admin_user="admin"):
     if tx:
         old_qty = float(tx["weight_or_qty"])
         new_qty = float(new_qty)
-        new_total = new_qty * float(tx["price"])
+        items = cur.execute("SELECT * FROM transaction_items WHERE invoice_code = ? ORDER BY id ASC", (inv,)).fetchall()
+        if len(items) == 1:
+            it = items[0]
+            new_total = new_qty * float(it["price"])
+            cur.execute("UPDATE transaction_items SET qty = ?, subtotal = ? WHERE id = ?", (new_qty, new_total, it["id"]))
+        elif len(items) > 1:
+            if abs(new_qty - old_qty) > 1e-6:
+                f_it = items[0]
+                nq = max(0.1, float(f_it["qty"]) + (new_qty - old_qty))
+                nsub = nq * float(f_it["price"])
+                cur.execute("UPDATE transaction_items SET qty = ?, subtotal = ? WHERE id = ?", (nq, nsub, f_it["id"]))
+                new_total = nsub + sum(float(x["subtotal"]) for x in items[1:])
+            else:
+                new_total = sum(float(x["subtotal"]) for x in items)
+        else:
+            new_total = new_qty * float(tx["price"])
         if tx["estimated_hours"] == 0 and new_qty != old_qty:
             diff = old_qty - new_qty
             cur.execute("UPDATE services SET stock = COALESCE(stock, 0) + ? WHERE id = ?", (diff, tx["service_id"]))

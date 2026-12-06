@@ -294,6 +294,7 @@
       <div style="background:var(--card,#1e293b);border:1px solid var(--border,#334155);border-radius:16px;padding:18px;width:100%;max-width:380px">
         <div style="font-size:15px;font-weight:700;margin-bottom:12px">✏️ Edit Data Pelanggan</div>
         <form method="post" action="/admin/customer/edit">
+          <input type="hidden" name="cust_id" id="editCustId">
           <input type="hidden" name="old_name" id="editOldName">
           <input type="hidden" name="old_phone" id="editOldPhone">
           <label style="font-size:12px;color:var(--muted)">Nama Pelanggan</label>
@@ -323,10 +324,11 @@
       function openEditCust(i) {
         const c = ADMIN_CUSTOMERS[i];
         if (!c) return;
-        document.getElementById("editOldName").value = c.name;
-        document.getElementById("editOldPhone").value = c.phone;
-        document.getElementById("editNewName").value = c.name;
-        document.getElementById("editNewPhone").value = c.phone;
+        document.getElementById("editCustId").value = c.id || "";
+        document.getElementById("editOldName").value = c.name || "";
+        document.getElementById("editOldPhone").value = c.phone || "";
+        document.getElementById("editNewName").value = c.name || "";
+        document.getElementById("editNewPhone").value = (c.phone === "-" ? "" : (c.phone || ""));
         document.getElementById("editCustModal").style.display = "flex";
       }
 
