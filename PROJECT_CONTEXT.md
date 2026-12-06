@@ -24,10 +24,11 @@
 ### C. Integrasi Native Android FilePicker & Dual-Mode Restore (v2.3.13 - Terbaru)
 - **Jembatan `ft.FilePicker` di WebView APK (`main.py` & `app.py`):** Menghubungkan `web_app.PICK_FILE_HANDLER` dan endpoint `POST /pick_backup_file` dengan `ft.FilePicker` native Android agar tombol **📂 Pilih File Backup** dan **📂 Cari di Folder Lainnya...** dapat memilih file `.lpb` / `.db` dari folder mana pun meski dibatasi *Scoped Storage* Android 11+.
 - **Deteksi Lingkungan Dual-Mode (`templates/admin.html`):** Memisahkan alur klik antara lingkungan APK WebView (`wv` / port `18080`) dengan browser Chrome biasa (`127.0.0.1:5050`) secara sinkron agar *user gesture* tetap sah di browser maupun di dalam APK.
+- **Edit Multi-Item per Nota & Kartu Detail Transaksi Mobile (`src/models.py`, `app.py`, `templates/admin.html`):** Mengganti tabel horizontal yang terpotong di layar HP menjadi kartu transaksi responsif dengan input jumlah terpisah untuk setiap item dalam nota (`item_qty_<id>`), serta sinkronisasi stok dan total tagihan otomatis.
 - **Sinkronisasi `PROJECT_CONTEXT.md` (`v2.3.13`):** Memperbarui catatan arsitektur, versi rilis terkini, dan log perbaikan ke repositori.
 
 ## 3. Langkah Berikutnya
-1. Mengunduh dan menguji `.apk` hasil build commit `bc4eb3e` dari GitHub Actions / Releases di perangkat Android (khususnya fitur **Pilih File Backup** & **Cari di Folder Lainnya...**).
+1. Mengunduh dan menguji `.apk` hasil build commit `40c08b7` dari GitHub Actions / Releases di perangkat Android (khususnya fitur **Pilih File Backup** & **Cari di Folder Lainnya...**).
 2. Melakukan commit & push pembaruan `PROJECT_CONTEXT.md` ke branch `main`.
 
 ## 4. Aturan Teknis & Larangan Penting (Flet v0.80+ / APK)
