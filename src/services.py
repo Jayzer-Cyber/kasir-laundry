@@ -42,7 +42,7 @@ def format_tgl_indo(dt_str):
     except Exception:
         return str(dt_str)[:16]
 
-def build_thermal_receipt(inv, name, srv, qty, unit, total, pay, kasir, pay_method="CASH", paid_at=None, phone="", pickup_date=None, items=None, receipt_note=""):
+def build_thermal_receipt(inv, name, srv, qty, unit, total, pay, kasir, pay_method="CASH", paid_at=None, phone="", pickup_date=None, items=None, receipt_note="", created_at=None):
     cfg = get_receipt_settings()
     try:
         w = int(cfg.get("paper_width", 32))
@@ -50,7 +50,8 @@ def build_thermal_receipt(inv, name, srv, qty, unit, total, pay, kasir, pay_meth
         w = 32
     w = max(20, min(w, 64))
 
-    tgl = datetime.now().strftime("%d/%m/%Y %H:%M")
+    tgl_cetak = datetime.now().strftime("%d/%m/%Y %H:%M")
+    tgl = format_tgl_indo(created_at) if created_at else (format_tgl_indo(paid_at) if paid_at else tgl_cetak)
     eq = "=" * w
     dash = "-" * w
     is_lunas = (pay == "LUNAS")
@@ -106,11 +107,10 @@ def build_thermal_receipt(inv, name, srv, qty, unit, total, pay, kasir, pay_meth
         baris_total,
     ])
 
+    top_lines.append(f"Dicetak: {tgl_cetak}"[:w])
     if is_lunas:
-        tgl_bayar = format_tgl_indo(paid_at) if paid_at else tgl
         spasi_pm = max(2, 8 - len(pm))
         baris_pm = f"{pm}{' ' * spasi_pm}{val_total}"
-        top_lines.append(tgl_bayar[:w])
         top_lines.append(baris_pm[:w])
 
     status_big = "*** LUNAS ***" if is_lunas else "*** BELUM LUNAS ***"

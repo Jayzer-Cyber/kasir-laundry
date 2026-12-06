@@ -173,10 +173,12 @@ def struk(inv):
     if "user" not in session: return redirect(url_for("login"))
     tx = models.get_transaction_by_invoice(inv)
     if not tx: return redirect(url_for("dashboard"))
+    tx_keys = tx.keys() if hasattr(tx, "keys") else []
+    created_dt = tx["created_at"] if "created_at" in tx_keys else (tx["date"] if "date" in tx_keys else None)
     rcp = services.build_thermal_receipt(
         tx["invoice_code"], tx["customer_name"], tx["service_name"],
         tx["weight_or_qty"], tx["unit"], tx["total_amount"],
-        tx["payment_status"], session["user"]["username"], tx["payment_method"], tx["paid_at"], tx["customer_phone"], tx["pickup_date"], models.get_transaction_items(inv), (tx["receipt_note"] if "receipt_note" in tx.keys() else "")
+        tx["payment_status"], session["user"]["username"], tx["payment_method"], tx["paid_at"], tx["customer_phone"], tx["pickup_date"], models.get_transaction_items(inv), (tx["receipt_note"] if "receipt_note" in tx_keys else ""), created_dt
     )
     return render_template("struk.html", rcp=rcp, inv=inv, is_lunas=(tx["payment_status"] == "LUNAS"))
 
