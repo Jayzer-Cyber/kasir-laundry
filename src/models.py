@@ -86,7 +86,7 @@ def create_transaction(inv, cid, sid, qty, total, pay_status, laundry_status, pa
     conn = get_connection()
     paid_at = "datetime('now', 'localtime')" if pay_status == "LUNAS" else "NULL"
     conn.execute(
-        f"INSERT INTO transactions (invoice_code, customer_id, service_id, weight_or_qty, total_amount, payment_status, laundry_status, paid_at, payment_method, pickup_date, receipt_note) VALUES (?, ?, ?, ?, ?, ?, ?, {paid_at}, ?, ?, ?)",
+        f"INSERT INTO transactions (invoice_code, customer_id, service_id, weight_or_qty, total_amount, payment_status, laundry_status, created_at, paid_at, payment_method, pickup_date, receipt_note) VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'), {paid_at}, ?, ?, ?)",
         (inv, cid, sid, qty, total, pay_status, laundry_status, pay_method, pickup_date)
     )
     conn.commit()
@@ -131,7 +131,7 @@ def update_transaction_status(inv, laundry_status=None, payment_status=None, pay
 
 def add_expense(title, category, amount, recorded_by="admin"):
     conn = get_connection()
-    conn.execute("INSERT INTO expenses (title, category, amount, recorded_by) VALUES (?, ?, ?, ?)", (title, category, amount, recorded_by))
+    conn.execute("INSERT INTO expenses (title, category, amount, recorded_by, created_at) VALUES (?, ?, ?, ?, datetime('now', 'localtime'))", (title, category, amount, recorded_by))
     conn.commit()
     conn.close()
 
@@ -160,9 +160,9 @@ def get_receipt_settings():
     conn.close()
     return {r["key"]: r["value"] for r in rows}
 
-def update_receipt_settings(h1, h2, f1, f2, f3, width="32", prefix="INV"):
+def update_receipt_settings(h1, h2, f1, f2, f3, width="32", prefix="INV", show_date="1", show_pickup="0"):
     conn = get_connection()
-    data = [("header_1", h1), ("header_2", h2), ("footer_1", f1), ("footer_2", f2), ("footer_3", f3), ("paper_width", str(width)), ("invoice_prefix", prefix.strip().upper() or "INV")]
+    data = [("header_1", h1), ("header_2", h2), ("footer_1", f1), ("footer_2", f2), ("footer_3", f3), ("paper_width", str(width)), ("invoice_prefix", prefix.strip().upper() or "INV"), ("show_pickup_date", "1" if str(show_date) == "1" else "0"), ("show_pickup_time", "1" if str(show_pickup) == "1" else "0")]
     conn.executemany("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", data)
     conn.commit()
     conn.close()
@@ -171,7 +171,7 @@ def adjust_stock(sid, log_type, qty, note="", recorded_by="admin"):
     conn = get_connection()
     delta = qty if log_type == "MASUK" else -qty
     conn.execute("UPDATE services SET stock = COALESCE(stock, 0) + ? WHERE id = ?", (delta, sid))
-    conn.execute("INSERT INTO stock_logs (service_id, type, qty, note, recorded_by) VALUES (?, ?, ?, ?, ?)", (sid, log_type, qty, note, recorded_by))
+    conn.execute("INSERT INTO stock_logs (service_id, type, qty, note, recorded_by, created_at) VALUES (?, ?, ?, ?, ?, datetime('now', 'localtime'))", (sid, log_type, qty, note, recorded_by))
     conn.commit()
     conn.close()
 
@@ -275,7 +275,7 @@ def edit_transaction_admin(inv, new_qty, new_pay_status, admin_user="admin", ite
                 if int(it["est_h"]) == 0 and abs(n_q - o_q) > 1e-6:
                     diff = o_q - n_q
                     cur.execute("UPDATE services SET stock = COALESCE(stock, 0) + ? WHERE id = ?", (diff, it["service_id"]))
-                    cur.execute("INSERT INTO stock_logs (service_id, type, qty, note, recorded_by) VALUES (?, ?, ?, ?, ?)", (it["service_id"], "MASUK" if diff > 0 else "TERJUAL", abs(diff), f"Koreksi nota {inv}", admin_user))
+                    cur.execute("INSERT INTO stock_logs (service_id, type, qty, note, recorded_by, created_at) VALUES (?, ?, ?, ?, ?, datetime('now', 'localtime'))", (it["service_id"], "MASUK" if diff > 0 else "TERJUAL", abs(diff), f"Koreksi nota {inv}", admin_user))
                 new_total += nsub
                 sum_qty += n_q
             paid_sql = ", paid_at = COALESCE(paid_at, datetime('now', 'localtime'))" if new_pay_status == "LUNAS" else ", paid_at = NULL"
@@ -312,7 +312,7 @@ def edit_transaction_admin(inv, new_qty, new_pay_status, admin_user="admin", ite
         if tx["estimated_hours"] == 0 and new_qty != old_qty:
             diff = old_qty - new_qty
             cur.execute("UPDATE services SET stock = COALESCE(stock, 0) + ? WHERE id = ?", (diff, tx["service_id"]))
-            cur.execute("INSERT INTO stock_logs (service_id, type, qty, note, recorded_by) VALUES (?, ?, ?, ?, ?)",
+            cur.execute("INSERT INTO stock_logs (service_id, type, qty, note, recorded_by, created_at) VALUES (?, ?, ?, ?, ?, datetime('now', 'localtime'))",
                         (tx["service_id"], "MASUK" if diff > 0 else "TERJUAL", abs(diff), f"Koreksi nota {inv}", admin_user))
         paid_sql = ", paid_at = COALESCE(paid_at, datetime('now', 'localtime'))" if new_pay_status == "LUNAS" else ", paid_at = NULL"
         cur.execute(f"UPDATE transactions SET weight_or_qty = ?, total_amount = ?, payment_status = ?{paid_sql} WHERE invoice_code = ?",
@@ -332,7 +332,7 @@ def delete_transaction_admin(inv, admin_user="admin"):
         if tx["estimated_hours"] == 0:
             qty = float(tx["weight_or_qty"])
             cur.execute("UPDATE services SET stock = COALESCE(stock, 0) + ? WHERE id = ?", (qty, tx["service_id"]))
-            cur.execute("INSERT INTO stock_logs (service_id, type, qty, note, recorded_by) VALUES (?, 'MASUK', ?, ?, ?)",
+            cur.execute("INSERT INTO stock_logs (service_id, type, qty, note, recorded_by, created_at) VALUES (?, 'MASUK', ?, ?, ?, datetime('now', 'localtime'))",
                         (tx["service_id"], qty, f"Batal/Hapus nota {inv}", admin_user))
         cur.execute("DELETE FROM transaction_items WHERE invoice_code = ?", (inv,))
         cur.execute("DELETE FROM transactions WHERE invoice_code = ?", (inv,))
@@ -446,7 +446,7 @@ def create_multi_transaction(inv, cid, items, total, pay_status, laundry_status,
     first = items[0]
     total_qty = sum(float(i["qty"]) for i in items)
     conn.execute(
-        f"INSERT INTO transactions (invoice_code, customer_id, service_id, weight_or_qty, total_amount, payment_status, laundry_status, paid_at, payment_method, pickup_date, receipt_note) VALUES (?, ?, ?, ?, ?, ?, ?, {paid_at}, ?, ?, ?)",
+        f"INSERT INTO transactions (invoice_code, customer_id, service_id, weight_or_qty, total_amount, payment_status, laundry_status, created_at, paid_at, payment_method, pickup_date, receipt_note) VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'), {paid_at}, ?, ?, ?)",
         (inv, cid, first["sid"], total_qty, total, pay_status, laundry_status, pay_method, pickup_date, receipt_note)
     )
     conn.execute("DELETE FROM transaction_items WHERE invoice_code = ?", (inv,))

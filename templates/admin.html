@@ -197,6 +197,12 @@
       <input name="f1" value="{{cfg.footer_1}}" placeholder="Footer 1">
       <input name="f2" value="{{cfg.footer_2}}" placeholder="Footer 2">
       <input name="f3" value="{{cfg.footer_3}}" placeholder="Footer 3">
+      <label style="display:flex;align-items:center;gap:8px;margin:8px 0 6px;font-size:13px;cursor:pointer">
+        <input type="checkbox" name="show_pickup_date" value="1" style="width:auto;margin:0" {{'checked' if cfg.get('show_pickup_date', '1')=='1'}}> Tampilkan Tanggal Ambil di Kasir & Struk (Default: Ya)
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;margin:4px 0 12px;font-size:13px;cursor:pointer">
+        <input type="checkbox" name="show_pickup_time" value="1" style="width:auto;margin:0" {{'checked' if cfg.show_pickup_time=='1'}}> Tampilkan Jam pada Tanggal Ambil (Default: Tidak)
+      </label>
       <button class="btn">Simpan Pengaturan Struk</button>
     </form>
       <hr style="border:none;border-top:1px solid var(--border,#cbd5e1);margin:14px 0;">

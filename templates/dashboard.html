@@ -31,8 +31,15 @@
           <div id="phoneDropdown" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--card,var(--input-bg,#1e293b));color:var(--text,inherit);border:1px solid var(--border,#cbd5e1);border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,0.22);max-height:180px;overflow-y:auto;z-index:1000"></div>
         </div>
       </div>
-      <div style="margin-bottom:4px"><small style="color:var(--muted)">Tanggal & Jam Pengambilan / Selesai:</small></div>
-      <input type="datetime-local" name="pickup_date" value="{{default_pickup}}">
+      {% if not cfg or cfg.get('show_pickup_date', '1') == '1' %}
+        {% if cfg and cfg.show_pickup_time == '1' %}
+        <div style="margin-bottom:4px"><small style="color:var(--muted)">Tanggal & Jam Pengambilan / Selesai:</small></div>
+        <input type="datetime-local" name="pickup_date" value="{{default_pickup}}">
+        {% else %}
+        <div style="margin-bottom:4px"><small style="color:var(--muted)">Tanggal Pengambilan / Selesai:</small></div>
+        <input type="date" name="pickup_date" value="{{(default_pickup or '')[:10]}}">
+        {% endif %}
+      {% endif %}
 
       <div id="itemList">
         <div class="item-row" style="border:1px dashed var(--border);padding:8px;border-radius:10px;margin-bottom:8px">

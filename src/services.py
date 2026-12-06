@@ -80,8 +80,11 @@ def build_thermal_receipt(inv, name, srv, qty, unit, total, pay, kasir, pay_meth
     if hp and hp != "-":
         top_lines.append(f"HP   : {hp}"[:w])
 
-    if pickup_date:
-        top_lines.append(f"Ambil: {format_tgl_indo(pickup_date)}"[:w])
+    if pickup_date and cfg.get("show_pickup_date", "1") == "1":
+        ambil_txt = format_tgl_indo(pickup_date)
+        if cfg.get("show_pickup_time") != "1":
+            ambil_txt = ambil_txt.split(" ")[0]
+        top_lines.append(f"Ambil: {ambil_txt}"[:w])
 
     top_lines.append(dash)
 

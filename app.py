@@ -98,7 +98,7 @@ def dashboard():
     bln = request.args.get("bln", "")
     st = request.args.get("st", "")
     return render_template(
-        "dashboard.html",
+        "dashboard.html", cfg=models.get_receipt_settings(),
         user=session["user"],
         services=models.get_all_services(),
         customers=models.get_all_customers(),
@@ -363,7 +363,7 @@ def admin_panel():
             conn.close()
             flash(f"Penomoran nota diatur! Nota berikutnya: {pref}-{tgl_kode}-{new_seri}{start_num:03d}", "success")
         elif act == "struk":
-            models.update_receipt_settings(request.form["h1"], request.form["h2"], request.form["f1"], request.form["f2"], request.form["f3"], request.form["width"], request.form.get("prefix", "INV"))
+            models.update_receipt_settings(request.form["h1"], request.form["h2"], request.form["f1"], request.form["f2"], request.form["f3"], request.form["width"], request.form.get("prefix", "INV"), "1" if request.form.get("show_pickup_date") else "0", "1" if request.form.get("show_pickup_time") else "0")
             flash("Setting kertas & teks struk disimpan!", "success")
         elif act == "user":
             ok = models.add_user(request.form["username"].strip(), request.form["password"], request.form["role"])
