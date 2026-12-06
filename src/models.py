@@ -198,6 +198,16 @@ def get_report_by_date_range(start_date, end_date):
         WHERE date(t.created_at) BETWEEN date(?) AND date(?)
         ORDER BY t.id DESC
     """, (start_date, end_date)).fetchall()
+    txs = [dict(r) for r in txs]
+    for r in txs:
+        it_rows = conn.execute("""
+            SELECT ti.id, ti.service_id, ti.qty, ti.price, ti.subtotal,
+                   COALESCE(s.name, '') AS service_name, COALESCE(s.unit, '') AS unit
+            FROM transaction_items ti
+            LEFT JOIN services s ON ti.service_id = s.id
+            WHERE ti.invoice_code = ? ORDER BY ti.id ASC
+        """, (r["invoice_code"],)).fetchall()
+        r["items"] = [dict(x) for x in it_rows]
 
     exps = conn.execute("""
         SELECT * FROM expenses
@@ -249,7 +259,30 @@ def get_report_by_date_range(start_date, end_date):
         }
     }
 
-def edit_transaction_admin(inv, new_qty, new_pay_status, admin_user="admin"):
+def edit_transaction_admin(inv, new_qty, new_pay_status, admin_user="admin", item_updates=None):
+    if item_updates:
+        conn = get_connection()
+        cur = conn.cursor()
+        tx = cur.execute("SELECT * FROM transactions WHERE invoice_code = ?", (inv,)).fetchone()
+        if tx:
+            items = cur.execute("SELECT ti.*, COALESCE(s.estimated_hours, 24) AS est_h FROM transaction_items ti LEFT JOIN services s ON ti.service_id = s.id WHERE ti.invoice_code = ? ORDER BY ti.id ASC", (inv,)).fetchall()
+            new_total, sum_qty = 0.0, 0.0
+            for it in items:
+                iid, o_q = int(it["id"]), float(it["qty"])
+                n_q = float(item_updates.get(iid, o_q))
+                nsub = n_q * float(it["price"])
+                cur.execute("UPDATE transaction_items SET qty = ?, subtotal = ? WHERE id = ?", (n_q, nsub, iid))
+                if int(it["est_h"]) == 0 and abs(n_q - o_q) > 1e-6:
+                    diff = o_q - n_q
+                    cur.execute("UPDATE services SET stock = COALESCE(stock, 0) + ? WHERE id = ?", (diff, it["service_id"]))
+                    cur.execute("INSERT INTO stock_logs (service_id, type, qty, note, recorded_by) VALUES (?, ?, ?, ?, ?)", (it["service_id"], "MASUK" if diff > 0 else "TERJUAL", abs(diff), f"Koreksi nota {inv}", admin_user))
+                new_total += nsub
+                sum_qty += n_q
+            paid_sql = ", paid_at = COALESCE(paid_at, datetime('now', 'localtime'))" if new_pay_status == "LUNAS" else ", paid_at = NULL"
+            cur.execute(f"UPDATE transactions SET weight_or_qty = ?, total_amount = ?, payment_status = ?{paid_sql} WHERE invoice_code = ?", (sum_qty, new_total, new_pay_status, inv))
+            conn.commit()
+        conn.close()
+        return
     conn = get_connection()
     cur = conn.cursor()
     tx = cur.execute("""

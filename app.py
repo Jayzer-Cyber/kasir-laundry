@@ -211,13 +211,18 @@ def kelola_stok():
 def admin_edit_tx():
     if "user" not in session or session["user"]["role"] != "ADMIN": return redirect(url_for("dashboard"))
     inv = request.form["inv"]
-    raw_qty = (request.form.get("qty") or "0").replace(",", ".").strip()
+    item_updates = {}
     try:
+        for k, v in request.form.items():
+            if k.startswith("item_qty_"):
+                iid = int(k.split("_")[-1])
+                item_updates[iid] = float(v.replace(",", ".").strip())
+        raw_qty = (request.form.get("qty") or "0").replace(",", ".").strip()
         qty_val = float(raw_qty)
     except ValueError:
         flash("Format jumlah/berat tidak valid!", "danger")
         return redirect(url_for("admin_panel"))
-    models.edit_transaction_admin(inv, qty_val, request.form["payment_status"], session["user"]["username"])
+    models.edit_transaction_admin(inv, qty_val, request.form["payment_status"], session["user"]["username"], item_updates=item_updates or None)
     flash(f"Invoice {inv} berhasil diperbarui!", "success")
     return redirect(url_for("admin_panel"))
 
