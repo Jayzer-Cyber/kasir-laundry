@@ -1,0 +1,87 @@
+================================================================
+     PANDUAN PENGGUNAAN APLIKASI KASIR & SETTING RAWBT
+               BEACH LAUNDRY & DRY CLEAN (v2.3.2)
+================================================================
+
+1. LOGIN & AKTIVASI LISENSI PERTAMA KALI
+----------------------------------------------------------------
+- Buka aplikasi Beach Laundry di perangkat Android.
+- Pada layar Aktivasi Lisensi, salin "Device ID" yang tampil di layar
+  dan kirimkan ke Owner/Developer untuk mendapatkan Kode Voucher.
+- Masukkan Kode Voucher dari Owner lalu tekan tombol "Aktivasi".
+- Setelah aktif, masuk menggunakan akun bawaan:
+  * Admin : username "admin" | password sesuai info dari Owner
+  * Kasir : username "kasir" | password sesuai info dari Owner
+  (Sangat disarankan segera mengubah password setelah login pertama).
+
+
+2. CARA TRANSAKSI & KIRIM STRUK WHATSAPP (KASIR)
+----------------------------------------------------------------
+- Pilih layanan laundry (kiloan/satuan) yang dipesan pelanggan.
+- Isi Nama Pelanggan, Nomor WhatsApp (contoh: 081234567890),
+  Estimasi Selesai, dan Catatan (opsional).
+- Pilih status pembayaran ("LUNAS" atau "BELUM LUNAS"), lalu tekan
+  "Simpan & Cetak Struk".
+- Pada halaman Struk:
+  * Tekan "Kirim Langsung ke WhatsApp" untuk mengirim nota digital
+    otomatis ke nomor WhatsApp pelanggan.
+  * Tekan "Cetak Printer Bluetooth (RawBT)" untuk mencetak struk
+    fisik ke printer thermal Bluetooth.
+
+
+3. CARA SETTING APLIKASI PRINTER RAWBT (WAJIB AGAR RAPI)
+----------------------------------------------------------------
+Agar logo toko, garis pembatas, dan tulisan *** LUNAS *** /
+*** BELUM LUNAS *** tercetak rata tengah dan tidak terpotong:
+
+Langkah A — Instal & Hubungkan Printer Bluetooth:
+1. Unduh aplikasi "RawBT Print Service" di Google Play Store.
+2. Nyalakan Bluetooth di HP Android dan pasangkan (Pair) dengan
+   printer thermal Bluetooth Anda (PIN umum: 0000 atau 1234).
+3. Buka aplikasi RawBT -> ketuk ikon Pengaturan (Gerigi) di pojok
+   kanan atas.
+4. Pada bagian "Printer Anda", pilih metode koneksi "Bluetooth"
+   dan pilih nama printer thermal Anda.
+
+Langkah B — Atur Lebar Kertas & Karakter (Penting):
+1. Di menu Pengaturan RawBT, ketuk baris profil printer Anda
+   (ikon panah ">" di sebelah kanan nama printer).
+2. Atur "Area cetak (titik / Print width)":
+   * Kertas Thermal 58mm : isi "384" (32 karakter per baris)
+   * Kertas Thermal 80mm : isi "576" (48 karakter per baris)
+   (Pastikan ukuran ini sama dengan pengaturan "Lebar Kertas" di
+   Panel Admin -> Pengaturan Toko pada aplikasi Kasir).
+3. Atur "DPI" ke "203dpi" dan "Driver" ke "esc_general".
+4. Tekan tombol "Menyimpan".
+
+Langkah C — Atur Pengaturan Lanjutan RawBT:
+1. Kembali ke menu Pengaturan RawBT -> pilih "Pengaturan lanjutan".
+2. Pada bagian "Cara memotong ruang kosong":
+   * Lebar  : pilih "None" (Jangan potong) agar tepi kiri/kanan
+              struk tidak mepet atau terpotong.
+   * Tinggi : centang "Gulungan" (Roll).
+3. Pada bagian "Pengaturan font":
+   * Ukuran huruf    : Gunakan font default printer
+   * CPI             : Gunakan kerapatan default
+   * Karakter khusus : Jangan kirim ESC R
+4. (Opsional) Centang "Jangan tanya sebelum membuka url" agar
+   tombol Cetak di aplikasi Kasir langsung mencetak otomatis tanpa
+   pop-up konfirmasi tambahan.
+
+
+4. PANDUAN BACKUP, RESTORE & KEAMANAN DATA (ADMIN)
+----------------------------------------------------------------
+- Masuk ke "Panel Admin" -> pilih menu "Backup & Reset".
+- Isi Nomor WhatsApp Owner pada kolom penerima backup agar laporan
+  dan file cadangan dapat dikirim langsung ke Owner.
+- Tekan "Download .db" untuk menyimpan salinan database ke folder
+  "Download" di memori HP Android.
+- Untuk memulihkan data (Restore): tekan tombol "Pilih File Backup",
+  pilih file cadangan (.db / .lpb) yang tampil dari folder HP,
+  lalu konfirmasi pemulihan.
+- Simpan file backup secara berkala di Google Drive atau WhatsApp
+  agar data transaksi tetap aman meskipun HP berganti.
+
+================================================================
+         Terima kasih telah menggunakan Beach Laundry!
+================================================================

@@ -25,22 +25,28 @@ jobs:
           runner-python-version: "3.12"
           bundled-python-version: "3.12"
           build-number: ${{ github.run_number }}
-      - name: Upload APK Artifact
+      - name: Bundle APK & Panduan into Single ZIP
+        run: |
+          mkdir -p paket_lengkap
+          unzip -o "${{ steps.build.outputs.archive-path }}" -d tmp_apk
+          APK_FILE=$(find tmp_apk -name "*.apk" | head -n 1)
+          cp "$APK_FILE" paket_lengkap/LaundryPro.apk
+          cp PANDUAN_PENGGUNA_DAN_RAWBT.txt paket_lengkap/PANDUAN_PENGGUNA_DAN_RAWBT.txt
+          cd paket_lengkap && zip -r ../LaundryPro-v${{ steps.ver.outputs.version }}-Paket-Lengkap.zip .
+      - name: Upload Bundled ZIP Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KasirLaundry-APK-${{ steps.ver.outputs.version }}
-          path: ${{ steps.build.outputs.archive-path }}
+          name: LaundryPro-v${{ steps.ver.outputs.version }}-Paket-Lengkap
+          path: LaundryPro-v${{ steps.ver.outputs.version }}-Paket-Lengkap.zip
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           TAG="v${{ steps.ver.outputs.version }}"
-          mkdir -p release_apk
-          unzip -o "${{ steps.build.outputs.archive-path }}" -d release_apk
-          APK_FILE=$(find release_apk -name "*.apk" | head -n 1)
-          echo "Found APK: $APK_FILE"
           gh release delete "$TAG" --repo Jayzer-Cyber/laundry-pro-releases -y 2>/dev/null || true
-          cp "$APK_FILE" release_apk/LaundryPro.apk && gh release create "$TAG" release_apk/LaundryPro.apk \
+          gh release create "$TAG" \
+            paket_lengkap/LaundryPro.apk \
+            "LaundryPro-v${{ steps.ver.outputs.version }}-Paket-Lengkap.zip" \
             --repo Jayzer-Cyber/laundry-pro-releases \
             --title "Laundry Pro $TAG" \
-            --notes "Rilis otomatis Laundry Pro $TAG"
+            --notes-file CHANGELOG.md
