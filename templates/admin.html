@@ -523,9 +523,11 @@ window._renderBackupList = function(list) {
   box.innerHTML = header + items + extraBtn;
 };
 window._nativePick = function() {
-  fetch("/pick_backup_file", {method:"POST"}).then(r=>r.json()).then(d=>{
-    if(!d.ok) window._nativePick();
-  }).catch(()=>window._nativePick());
+  if (navigator.userAgent.includes("wv") || window.location.port === "18080") {
+    fetch("/pick_backup_file", {method:"POST"});
+  } else {
+    document.getElementById("dbFileInput").click();
+  }
 };
 window._apkPick = function() {
   fetch("/list_download_backups").then(r => r.json()).then(list => {
