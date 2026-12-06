@@ -105,7 +105,7 @@ function salinStruk() {
 function kirimWA() {
   const raw = document.getElementById("teksWA").value.trim();
   const bt = String.fromCharCode(96, 96, 96);
-  const waCols = 28;
+  const waCols = 32;
   const centerWords = ["BEACH", "LAUNDRY", "JL.", "ALAMAT", "BUKTI PEMBAYARAN", "LUNAS", "PARAF", "TERIMA KASIH", "SIMPAN STRUK", "BUKTI PENGAMBILAN"];
   const centeredLines = raw.split("\n").map(line => {
     const t = line.trim();
@@ -115,7 +115,8 @@ function kirimWA() {
     const isCenter = centerWords.some(w => up.includes(w)) && !t.includes(":");
     if (isCenter || up.startsWith("PARAF")) {
       const pad = Math.max(0, Math.floor((waCols - t.length) / 2));
-      return " ".repeat(pad) + t;
+      const rightPad = Math.max(0, waCols - t.length - pad);
+      return " ".repeat(pad) + t + " ".repeat(rightPad);
     }
     return t;
   });
