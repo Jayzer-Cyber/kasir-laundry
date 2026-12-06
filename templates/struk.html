@@ -40,6 +40,7 @@ function cetakRawBT() {
   const escBigOff = "\x1d\x21\x00\x1b\x45\x00\x1b\x61\x00";
   const rawPayload = top + "\n\n" + escBigOn + status + escBigOff + "\n" + bottom;
   const rawbtUrl = "rawbt:base64," + btoa(unescape(encodeURIComponent(rawPayload)));
+  alert("Mengirim struk ke aplikasi RawBT...\nPastikan aplikasi RawBT terinstal dan printer Bluetooth sudah terhubung.");
   fetch("/open_wa?url=" + encodeURIComponent(rawbtUrl))
     .then(r => r.text())
     .then(t => { if (t !== "OK") window.location.href = rawbtUrl; })
