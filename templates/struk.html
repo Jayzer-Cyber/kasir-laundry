@@ -49,7 +49,7 @@ function kirimWA() {
   const raw = document.getElementById("teksWA").value.trim();
   const bt = String.fromCharCode(96, 96, 96);
   const formatted = bt + "\n" + raw + "\n" + bt;
-  let hp = "{{ trx.get('phone') or trx.get('customer_phone') or (customer.get('phone') if customer else '') or '' }}".replace(/\D/g, "");
+  let hp = "{{ (trx['phone'] if trx and 'phone' in trx.keys() and trx['phone'] else (trx['customer_phone'] if trx and 'customer_phone' in trx.keys() and trx['customer_phone'] else '')) }}".replace(/\D/g, "");
   if (!hp) {
     const m = raw.match(/HP\s*:\s*([+0-9\s-]+)/i);
     if (m) hp = m[1].replace(/\D/g, "");

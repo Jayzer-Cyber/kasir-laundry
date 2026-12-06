@@ -366,6 +366,15 @@ def admin_panel():
             src_conn.backup(dst_conn)
             dst_conn.close()
             src_conn.close()
+            if os.getenv("ANDROID_APP_DATA") or os.getenv("FLET_APP_STORAGE_DATA"):
+                dl_dir = "/storage/emulated/0/Download"
+                try:
+                    os.makedirs(dl_dir, exist_ok=True)
+                    shutil.copy2(tmp_backup, os.path.join(dl_dir, safe_name))
+                    flash(f"Backup disimpan ke folder Download: {safe_name}", "success")
+                except Exception as ex:
+                    flash(f"Gagal simpan ke Download: {ex}", "danger")
+                return redirect(url_for("admin_panel"))
             return send_file(tmp_backup, as_attachment=True, download_name=safe_name)
         elif act == "restore":
             up_file = request.files.get("db_file")
@@ -425,6 +434,42 @@ def admin_panel():
     )
 
 OPEN_URL_HANDLER = None
+PICK_FILE_HANDLER = None
+
+@app.route("/pick_restore_file")
+def pick_restore_file():
+    if callable(PICK_FILE_HANDLER):
+        PICK_FILE_HANDLER()
+        return ("OK", 200)
+    return ("NO_HANDLER", 200)
+
+@app.route("/restore_from_path", methods=["POST"])
+def restore_from_path():
+    if "user" not in session or session["user"]["role"] != "ADMIN":
+        return jsonify({"ok": False, "msg": "Unauthorized"}), 403
+    fpath = (request.json or {}).get("path", "").strip()
+    if not fpath or not os.path.exists(fpath):
+        return jsonify({"ok": False, "msg": "File tidak ditemukan"}), 400
+    try:
+        with open(fpath, "rb") as f:
+            raw = f.read()
+        if backup_crypto.is_encrypted_backup(raw):
+            raw = backup_crypto.decrypt_bytes(raw)
+        tmp = os.path.join(database.DB_DIR, "_tmp_restore.db")
+        with open(tmp, "wb") as wf:
+            wf.write(raw)
+        c = sqlite3.connect(tmp)
+        tbl = [r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+        c.close()
+        if "users" not in tbl or "transactions" not in tbl:
+            os.remove(tmp)
+            return jsonify({"ok": False, "msg": "Format database tidak valid!"}), 400
+        shutil.copy2(tmp, database.DB_PATH)
+        os.remove(tmp)
+        flash("Database berhasil di-restore!", "success")
+        return jsonify({"ok": True})
+    except Exception as e:
+        return jsonify({"ok": False, "msg": str(e)}), 500
 
 @app.route("/open_wa")
 def open_wa():

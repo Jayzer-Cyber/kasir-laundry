@@ -490,7 +490,15 @@ function changeCustPage(d) { renderAdminCust(custPage + d); }
   <form method="post" enctype="multipart/form-data" onsubmit="return confirm('Data saat ini akan ditimpa oleh file backup yang dipilih. Lanjutkan?')">
     <input type="hidden" name="act" value="restore">
     <div class="row">
-      <input type="file" name="db_file" accept=".lpb,.db,application/octet-stream" required style="font-size:12px;">
+      <input type="file" id="dbFileInput" name="db_file" accept=".lpb,.db,application/octet-stream" required style="font-size:12px;" onclick="if(window._apkPick){event.preventDefault();window._apkPick();}">
+<script>
+window._apkPick = function() {
+  if (!confirm("Data saat ini akan ditimpa oleh file backup. Lanjutkan?")) return;
+  fetch("/pick_restore_file").then(r => r.text()).then(t => {
+    if (t !== "OK") { document.getElementById("dbFileInput").onclick = null; document.getElementById("dbFileInput").click(); }
+  }).catch(() => { document.getElementById("dbFileInput").onclick = null; document.getElementById("dbFileInput").click(); });
+};
+</script>
       <button class="btn">Restore</button>
     </div>
   </form>
