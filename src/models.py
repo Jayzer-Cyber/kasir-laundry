@@ -5,7 +5,7 @@ def authenticate_user(username, password):
     cur = conn.cursor()
     if cur.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         cur.executemany("INSERT INTO users (username, password, role) VALUES (?, ?, ?)", [
-            ("admin", hash_pw("OwnerLP#202"), "ADMIN"),
+            ("admin", hash_pw("OwnerLP#2026"), "ADMIN"),
             ("kasir", hash_pw("kasir123"), "KASIR")
         ])
         conn.commit()
