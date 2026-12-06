@@ -31,21 +31,73 @@
   <a href="/" class="btn" style="background:#475569">⬅️ Kembali ke Kasir</a>
 </div>
 <script>
-function cetakRawBT() {
+function _logoToEscPos(imgEl, maxW) {
+  return new Promise((resolve) => {
+    try {
+      if (!imgEl || !imgEl.complete || !imgEl.naturalWidth) return resolve([]);
+      const scale = Math.min(1, maxW / imgEl.naturalWidth);
+      const w = Math.floor((imgEl.naturalWidth * scale) / 8) * 8;
+      const h = Math.floor(imgEl.naturalHeight * scale);
+      if (w <= 0 || h <= 0) return resolve([]);
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(imgEl, 0, 0, w, h);
+      const d = ctx.getImageData(0, 0, w, h).data;
+      const bytesPerRow = w / 8;
+      const out = [0x1B, 0x61, 0x01, 0x1D, 0x76, 0x30, 0x00, bytesPerRow & 0xFF, (bytesPerRow >> 8) & 0xFF, h & 0xFF, (h >> 8) & 0xFF];
+      for (let y = 0; y < h; y++) {
+        for (let bx = 0; bx < bytesPerRow; bx++) {
+          let b = 0;
+          for (let bit = 0; bit < 8; bit++) {
+            const idx = (y * w + (bx * 8 + bit)) * 4;
+            const lum = 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
+            if (d[idx + 3] > 128 && lum < 160) b |= (1 << (7 - bit));
+          }
+          out.push(b);
+        }
+      }
+      out.push(0x0A, 0x1B, 0x61, 0x00);
+      resolve(out);
+    } catch (e) { resolve([]); }
+  });
+}
+
+async function cetakRawBT() {
   const top = document.getElementById("rcpTop").innerText;
   const status = document.getElementById("rcpStatus").innerText.trim();
   const bottom = document.getElementById("rcpBottom").innerText;
-  // Perintah ESC/POS: Bold + Double Size untuk status LUNAS / BELUM LUNAS di printer thermal
-  const escBigOn = "\x1b\x61\x01\x1b\x45\x01\x1d\x21\x11";
-  const escBigOff = "\x1d\x21\x00\x1b\x45\x00\x1b\x61\x00";
-  const rawPayload = top + "\n\n" + escBigOn + status + escBigOff + "\n" + bottom;
-  const rawbtUrl = "rawbt:base64," + btoa(unescape(encodeURIComponent(rawPayload)));
+  const firstLine = (top.split("\n")[0] || "").trim();
+  const cols = firstLine.length >= 40 ? 48 : 32;
+
+  let statusBlock = "";
+  if (status.length * 2 <= cols) {
+    const halfCols = Math.floor(cols / 2);
+    const pad = Math.max(0, Math.floor((halfCols - status.length) / 2));
+    statusBlock = "\x1b\x61\x00\x1b\x45\x01\x1d\x21\x11" + " ".repeat(pad) + status + "\x1d\x21\x00\x1b\x45\x00";
+  } else {
+    const pad = Math.max(0, Math.floor((cols - status.length) / 2));
+    statusBlock = "\x1b\x61\x00\x1b\x45\x01\x1d\x21\x01" + " ".repeat(pad) + status + "\x1d\x21\x00\x1b\x45\x00";
+  }
+
+  const textPayload = top + "\n\n" + statusBlock + "\n" + bottom + "\n\n";
+  const imgEl = document.querySelector("img[src*=logo_beach]");
+  const logoBytes = await _logoToEscPos(imgEl, cols === 48 ? 260 : 200);
+  const textBytes = Array.from(new TextEncoder().encode(textPayload));
+  const allBytes = new Uint8Array([...logoBytes, ...textBytes]);
+  let bin = "";
+  for (let i = 0; i < allBytes.length; i++) bin += String.fromCharCode(allBytes[i]);
+
+  const rawbtUrl = "rawbt:base64," + btoa(bin);
   alert("Mengirim struk ke aplikasi RawBT...\nPastikan aplikasi RawBT terinstal dan printer Bluetooth sudah terhubung.");
   fetch("/open_wa?url=" + encodeURIComponent(rawbtUrl))
     .then(r => r.text())
     .then(t => { if (t !== "OK") window.location.href = rawbtUrl; })
     .catch(() => { window.location.href = rawbtUrl; });
 }
+
 function salinStruk() {
   navigator.clipboard.writeText(document.getElementById("teksWA").value);
   alert("Struk berhasil disalin!");
