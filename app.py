@@ -440,12 +440,26 @@ PICK_FILE_HANDLER = None
 def list_download_backups():
     if "user" not in session or session["user"]["role"] != "ADMIN":
         return jsonify([])
-    dl_dir = "/storage/emulated/0/Download"
+    scan_dirs = [
+        ("Download", "/storage/emulated/0/Download"),
+        ("Documents", "/storage/emulated/0/Documents"),
+        ("Internal", "/storage/emulated/0"),
+        ("WhatsApp Docs", "/storage/emulated/0/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Documents"),
+        ("WhatsApp Docs", "/storage/emulated/0/WhatsApp/Media/WhatsApp Documents"),
+    ]
     files = []
-    if os.path.isdir(dl_dir):
-        for fn in sorted(os.listdir(dl_dir), reverse=True):
-            if fn.lower().endswith((".db", ".lpb")):
-                files.append({"name": fn, "path": os.path.join(dl_dir, fn)})
+    seen = set()
+    for label, dpath in scan_dirs:
+        if os.path.isdir(dpath):
+            try:
+                for fn in sorted(os.listdir(dpath), reverse=True):
+                    if fn.lower().endswith((".db", ".lpb")):
+                        fullp = os.path.join(dpath, fn)
+                        if fullp not in seen and os.path.isfile(fullp):
+                            seen.add(fullp)
+                            files.append({"name": fn, "folder": label, "path": fullp})
+            except Exception:
+                pass
     return jsonify(files)
 
 @app.route("/delete_download_backup", methods=["POST"])
@@ -454,7 +468,7 @@ def delete_download_backup():
         return jsonify({"ok": False, "msg": "Unauthorized"}), 403
     fpath = (request.json or {}).get("path", "").strip()
     dl_dir = "/storage/emulated/0/Download"
-    if not fpath or not os.path.abspath(fpath).startswith(dl_dir) or not os.path.exists(fpath):
+    if not fpath or not os.path.abspath(fpath).startswith("/storage/emulated/0") or not fpath.lower().endswith((".db", ".lpb")) or not os.path.exists(fpath):
         return jsonify({"ok": False, "msg": "File tidak valid atau sudah terhapus"}), 400
     try:
         os.remove(fpath)

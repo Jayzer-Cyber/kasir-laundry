@@ -506,20 +506,21 @@ window._renderBackupList = function(list) {
   btn.style.display = "none";
   box.style.display = "block";
   let header = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-    <span style="font-size:12px;font-weight:700;">📁 File Backup di Folder Download (${list.length})</span>
+    <span style="font-size:12px;font-weight:700;">📁 File Backup Tersedia (${list.length})</span>
     <button type="button" onclick="window._closeBackupList()" style="background:#64748B;color:#FFF;border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:600;cursor:pointer;">✖ Tutup</button>
   </div>`;
   let items = list.map((f, idx) => `
     <div id="bak-row-${idx}" style="display:flex;align-items:center;gap:6px;margin-bottom:6px;background:#1E293B;padding:6px 8px;border-radius:8px;">
       <button type="button" onclick="window.doRestorePath('${f.path}', '${f.name}')" style="flex:1;background:transparent;border:none;color:#F8FAFC;text-align:left;font-size:12px;font-weight:600;padding:4px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-        🔄 ${f.name}
+        🔄 ${f.name} <span style="font-size:10px;color:#94A3B8;">[${f.folder || 'Download'}]</span>
       </button>
       <button type="button" onclick="window.doDeleteBackup('${f.path}', '${f.name}', 'bak-row-${idx}')" style="background:#DC2626;color:#FFF;border:none;border-radius:6px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;">
         🗑️ Hapus
       </button>
     </div>
   `).join("");
-  box.innerHTML = header + items;
+  let extraBtn = `<button type="button" onclick="document.getElementById('dbFileInput').click()" style="width:100%;margin-top:4px;background:#334155;color:#E2E8F0;border:1px dashed #64748B;border-radius:8px;padding:7px;font-size:11px;font-weight:600;cursor:pointer;">📂 Cari di Folder Lainnya...</button>`;
+  box.innerHTML = header + items + extraBtn;
 };
 window._apkPick = function() {
   fetch("/list_download_backups").then(r => r.json()).then(list => {
