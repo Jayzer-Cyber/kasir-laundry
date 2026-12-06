@@ -1000,10 +1000,15 @@ document.addEventListener("DOMContentLoaded", function() {
     }
   });
 
-  // Pulihkan state jika baru saja mengedit/menghapus item di dalam tabel laporan
+  // Pulihkan state & susun ulang hierarki history jika baru saja simpan/hapus item
   const savedSub = sessionStorage.getItem("admin_lap_sub");
   if (savedSub !== null && detailContainers[parseInt(savedSub, 10)]) {
-    openLapSub(parseInt(savedSub, 10), false);
+    const subIdx = parseInt(savedSub, 10);
+    if (!history.state || history.state.lapSub !== subIdx) {
+      history.replaceState({ adminTab: 0 }, "", "#menu-0");
+      history.pushState({ adminTab: 0, lapSub: subIdx }, "", "#laporan-" + subIdx);
+    }
+    openLapSub(subIdx, false);
   } else {
     showLapHub();
   }
