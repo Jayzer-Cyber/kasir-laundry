@@ -448,6 +448,20 @@ def list_download_backups():
                 files.append({"name": fn, "path": os.path.join(dl_dir, fn)})
     return jsonify(files)
 
+@app.route("/delete_download_backup", methods=["POST"])
+def delete_download_backup():
+    if "user" not in session or session["user"]["role"] != "ADMIN":
+        return jsonify({"ok": False, "msg": "Unauthorized"}), 403
+    fpath = (request.json or {}).get("path", "").strip()
+    dl_dir = "/storage/emulated/0/Download"
+    if not fpath or not os.path.abspath(fpath).startswith(dl_dir) or not os.path.exists(fpath):
+        return jsonify({"ok": False, "msg": "File tidak valid atau sudah terhapus"}), 400
+    try:
+        os.remove(fpath)
+        return jsonify({"ok": True})
+    except Exception as e:
+        return jsonify({"ok": False, "msg": str(e)}), 500
+
 @app.route("/restore_from_path", methods=["POST"])
 def restore_from_path():
     if "user" not in session or session["user"]["role"] != "ADMIN":

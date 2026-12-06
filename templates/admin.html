@@ -486,25 +486,49 @@ function changeCustPage(d) { renderAdminCust(custPage + d); }
     </div>
   </form>
 
-  <div style="font-weight:bold;font-size:13px;margin:12px 0 4px;">Restore dari File Backup (.lpb / .db)</div>
-  <form method="post" enctype="multipart/form-data" onsubmit="return confirm('Data saat ini akan ditimpa oleh file backup yang dipilih. Lanjutkan?')">
-    <input type="hidden" name="act" value="restore">
-    <div class="row">
-      <input type="file" id="dbFileInput" name="db_file" accept=".lpb,.db,application/octet-stream" required style="font-size:12px;" onclick="if(window._apkPick){event.preventDefault();window._apkPick();}">
-<div id="dlRestoreList" style="margin-top:8px;"></div>
+  <div style="font-weight:bold;font-size:13px;margin:14px 0 6px;">Restore dari File Backup (.lpb / .db)</div>
+<form id="restoreFormBox" method="post" enctype="multipart/form-data" onsubmit="return confirm('Data saat ini akan ditimpa oleh file backup yang dipilih. Lanjutkan?')">
+  <input type="hidden" name="act" value="restore">
+  <input type="file" id="dbFileInput" name="db_file" accept=".lpb,.db,application/octet-stream" style="display:none;" onchange="this.form.submit()">
+  <button type="button" id="btnBigPickBackup" class="btn" style="width:100%;padding:12px 14px;font-size:14px;font-weight:700;background:var(--primary,#1976D2);color:#FFF;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 2px 6px rgba(0,0,0,0.15);" onclick="window._apkPick()">
+    📂 Pilih File Backup
+  </button>
+</form>
+<div id="dlRestoreList" style="display:none;margin-top:6px;background:rgba(15,23,42,0.06);border:1px solid rgba(148,163,184,0.35);border-radius:10px;padding:10px;"></div>
 <script>
+window._closeBackupList = function() {
+  document.getElementById("dlRestoreList").style.display = "none";
+  document.getElementById("btnBigPickBackup").style.display = "flex";
+};
+window._renderBackupList = function(list) {
+  let btn = document.getElementById("btnBigPickBackup");
+  let box = document.getElementById("dlRestoreList");
+  btn.style.display = "none";
+  box.style.display = "block";
+  let header = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+    <span style="font-size:12px;font-weight:700;">📁 File Backup di Folder Download (${list.length})</span>
+    <button type="button" onclick="window._closeBackupList()" style="background:#64748B;color:#FFF;border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:600;cursor:pointer;">✖ Tutup</button>
+  </div>`;
+  let items = list.map((f, idx) => `
+    <div id="bak-row-${idx}" style="display:flex;align-items:center;gap:6px;margin-bottom:6px;background:#1E293B;padding:6px 8px;border-radius:8px;">
+      <button type="button" onclick="window.doRestorePath('${f.path}', '${f.name}')" style="flex:1;background:transparent;border:none;color:#F8FAFC;text-align:left;font-size:12px;font-weight:600;padding:4px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+        🔄 ${f.name}
+      </button>
+      <button type="button" onclick="window.doDeleteBackup('${f.path}', '${f.name}', 'bak-row-${idx}')" style="background:#DC2626;color:#FFF;border:none;border-radius:6px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;">
+        🗑️ Hapus
+      </button>
+    </div>
+  `).join("");
+  box.innerHTML = header + items;
+};
 window._apkPick = function() {
   fetch("/list_download_backups").then(r => r.json()).then(list => {
     if (!list || list.length === 0) {
-      document.getElementById("dbFileInput").onclick = null;
       document.getElementById("dbFileInput").click();
       return;
     }
-    let box = document.getElementById("dlRestoreList");
-    box.innerHTML = "<div style='font-size:12px;font-weight:bold;margin-bottom:4px;'>Pilih File Backup di Folder Download HP:</div>" +
-      list.map(f => `<button type="button" class="btn" style="width:100%;text-align:left;margin-bottom:4px;font-size:12px;background:#1E293B;color:#FFF;" onclick="doRestorePath('${f.path}', '${f.name}')">📂 ${f.name}</button>`).join("");
+    window._renderBackupList(list);
   }).catch(() => {
-    document.getElementById("dbFileInput").onclick = null;
     document.getElementById("dbFileInput").click();
   });
 };
@@ -517,6 +541,21 @@ window.doRestorePath = function(p, n) {
   }).then(r => r.json()).then(d => {
     if (d.ok) window.location.reload();
     else alert("Gagal restore: " + (d.msg || "Error"));
+  });
+};
+window.doDeleteBackup = function(p, n, rowId) {
+  if (!confirm("Hapus permanen file backup " + n + " dari folder Download?")) return;
+  fetch("/delete_download_backup", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({path: p})
+  }).then(r => r.json()).then(d => {
+    if (d.ok) {
+      let el = document.getElementById(rowId);
+      if (el) el.remove();
+    } else {
+      alert("Gagal menghapus file: " + (d.msg || "Error"));
+    }
   });
 };
 </script>
