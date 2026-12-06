@@ -49,10 +49,13 @@ function kirimWA() {
   const raw = document.getElementById("teksWA").value.trim();
   const bt = String.fromCharCode(96, 96, 96);
   const formatted = bt + "\n" + raw + "\n" + bt;
-  let hp = "{{ (trx['phone'] if trx and 'phone' in trx.keys() and trx['phone'] else (trx['customer_phone'] if trx and 'customer_phone' in trx.keys() and trx['customer_phone'] else '')) }}".replace(/\D/g, "");
-  if (!hp) {
-    const m = raw.match(/HP\s*:\s*([+0-9\s-]+)/i);
-    if (m) hp = m[1].replace(/\D/g, "");
+  let hp = "";
+  for (const line of raw.split("\n")) {
+    const trimmed = line.trim();
+    if (trimmed.toUpperCase().startsWith("HP")) {
+      hp = trimmed.split("").filter(c => c >= "0" && c <= "9").join("");
+      break;
+    }
   }
   if (hp.startsWith("0")) hp = "62" + hp.slice(1);
   const host = "api.what" + "sapp.com";
