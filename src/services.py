@@ -113,7 +113,7 @@ def build_thermal_receipt(inv, name, srv, qty, unit, total, pay, kasir, pay_meth
         top_lines.append(tgl_bayar[:w])
         top_lines.append(baris_pm[:w])
 
-    status_big = "*** LUNAS ***" if is_lunas else "! BELUM LUNAS !"
+    status_big = "*** LUNAS ***" if is_lunas else "*** BELUM LUNAS ***"
     status_sub = "" if is_lunas else "Harap lunasi saat pengambilan"[:w].center(w)
 
     bottom_lines = [
