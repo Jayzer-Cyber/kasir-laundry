@@ -458,8 +458,7 @@ def restore_from_path():
     try:
         with open(fpath, "rb") as f:
             raw = f.read()
-        if backup_crypto.is_encrypted_backup(raw):
-            raw = backup_crypto.decrypt_bytes(raw)
+        raw = backup_crypto.decrypt_bytes(raw)
         tmp = os.path.join(database.DB_DIR, "_tmp_restore.db")
         with open(tmp, "wb") as wf:
             wf.write(raw)

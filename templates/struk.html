@@ -39,7 +39,11 @@ function cetakRawBT() {
   const escBigOn = "\x1b\x61\x01\x1b\x45\x01\x1d\x21\x11";
   const escBigOff = "\x1d\x21\x00\x1b\x45\x00\x1b\x61\x00";
   const rawPayload = top + "\n\n" + escBigOn + status + escBigOff + "\n" + bottom;
-  window.location.href = "rawbt:base64," + btoa(unescape(encodeURIComponent(rawPayload)));
+  const rawbtUrl = "rawbt:base64," + btoa(unescape(encodeURIComponent(rawPayload)));
+  fetch("/open_wa?url=" + encodeURIComponent(rawbtUrl))
+    .then(r => r.text())
+    .then(t => { if (t !== "OK") window.location.href = rawbtUrl; })
+    .catch(() => { window.location.href = rawbtUrl; });
 }
 function salinStruk() {
   navigator.clipboard.writeText(document.getElementById("teksWA").value);
