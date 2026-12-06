@@ -262,24 +262,39 @@ def admin_delete_stock():
     flash("Log stok dihapus & sisa stok dikembalikan!", "success")
     return redirect(url_for("admin_panel"))
 
-@app.route("/kasir/backup-file")
-def kasir_backup_file():
-    if "user" not in session:
-        return redirect(url_for("login"))
+SHARE_FILE_HANDLER = None
+
+def _create_encrypted_backup_file():
+    import glob
     stamp = datetime.now().strftime("%Y%m%d_%H%M")
     raw_tmp = os.path.join(database.DB_DIR, f"_raw_{stamp}.db")
-    enc_tmp = os.path.join(database.DB_DIR, f"_enc_{stamp}.lpb")
-    src_conn = sqlite3.connect(database.DB_PATH)
-    dst_conn = sqlite3.connect(raw_tmp)
-    src_conn.backup(dst_conn)
-    dst_conn.close()
-    src_conn.close()
-    with open(raw_tmp, "rb") as rf:
-        enc_data = backup_crypto.encrypt_bytes(rf.read())
-    os.remove(raw_tmp)
-    with open(enc_tmp, "wb") as ef:
-        ef.write(enc_data)
-    return send_file(enc_tmp, as_attachment=True, download_name=f"Backup_LaundryPro_{stamp}.lpb")
+    out_name = f"Backup_LaundryPro_{stamp}.lpb"
+    out_path = os.path.join(database.DB_DIR, out_name)
+    s = sqlite3.connect(database.DB_PATH); d = sqlite3.connect(raw_tmp)
+    s.backup(d); d.close(); s.close()
+    with open(raw_tmp, "rb") as rf: enc = backup_crypto.encrypt_bytes(rf.read())
+    if os.path.exists(raw_tmp): os.remove(raw_tmp)
+    with open(out_path, "wb") as ef: ef.write(enc)
+    for f in sorted(glob.glob(os.path.join(database.DB_DIR, "*.lpb")), key=os.path.getmtime, reverse=True)[3:]:
+        try: os.remove(f)
+        except Exception: pass
+    return out_path, out_name
+
+@app.route("/kasir/backup-file")
+def kasir_backup_file():
+    if "user" not in session: return redirect(url_for("login"))
+    out_path, out_name = _create_encrypted_backup_file()
+    return send_file(out_path, as_attachment=True, download_name=out_name)
+
+@app.route("/share_backup_wa", methods=["POST"])
+def share_backup_wa():
+    if "user" not in session: return jsonify({"ok": False}), 401
+    out_path, out_name = _create_encrypted_backup_file()
+    pesan = f"Backup database Laundry Pro ({out_name}). Buka di Admin > Backup & Reset."
+    if callable(SHARE_FILE_HANDLER):
+        SHARE_FILE_HANDLER(out_path, pesan)
+        return jsonify({"ok": True, "file": out_name})
+    return jsonify({"ok": False})
 
 @app.route("/admin/customer/edit", methods=["POST"])
 def admin_edit_customer():

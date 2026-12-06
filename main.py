@@ -322,7 +322,29 @@ def main(page: ft.Page):
                 except Exception:
                     pass
         page.run_task(_run_pick)
+    def _share_file(file_path, text_msg=""):
+        async def _run_share():
+            try:
+                sf = ft.ShareFile(
+                    path=file_path,
+                    mime_type="application/octet-stream",
+                    name=os.path.basename(file_path),
+                )
+                await ft.Share().share_files(
+                    [sf],
+                    title="Backup Database Laundry Pro",
+                    text=text_msg or None,
+                )
+            except Exception as err:
+                try:
+                    page.snack_bar = ft.SnackBar(ft.Text(f"Gagal bagikan file: {err}"), open=True)
+                    page.update()
+                except Exception:
+                    pass
+        page.run_task(_run_share)
+
     web_app.PICK_FILE_HANDLER = _pick
+    web_app.SHARE_FILE_HANDLER = _share_file
     web_app.OPEN_URL_HANDLER = _direct_open_url
     page.views.append(main_view)
     page.update()

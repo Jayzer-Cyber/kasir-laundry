@@ -176,43 +176,44 @@
 <script>
 async function kirimBackupWA(waNumber) {
   const hint = document.getElementById("waBackupHint");
+  const isApk = navigator.userAgent.includes("wv") || window.location.port === "18080";
+  if (isApk) {
+    try {
+      const res = await fetch("/share_backup_wa", { method: "POST" });
+      const data = await res.json();
+      if (data && data.ok) {
+        if (hint) {
+          hint.style.display = "block";
+          hint.innerHTML = "✅ File <b>" + data.file + "</b> siap dibagikan! Pilih <b>WhatsApp</b> pada menu berbagi lalu kirim ke nomor Owner (<b>+" + waNumber + "</b>).";
+        }
+        return;
+      }
+    } catch (e) {}
+  }
   const now = new Date();
   const stamp = now.getFullYear() + String(now.getMonth()+1).padStart(2,'0') + String(now.getDate()).padStart(2,'0') + "_" + String(now.getHours()).padStart(2,'0') + String(now.getMinutes()).padStart(2,'0');
   const fileName = "Backup_LaundryPro_" + stamp + ".lpb";
-  const pesan = encodeURIComponent("Halo Owner, berikut file backup database Laundry Pro (" + fileName + "). Silakan buka melalui menu Admin > Restore dari File Backup (.lpb).");
-
+  const pesan = encodeURIComponent("Halo Owner, berikut file backup database Laundry Pro (" + fileName + "). Silakan buka melalui menu Admin > Backup & Reset.");
   try {
     const resp = await fetch("/kasir/backup-file");
     const blob = await resp.blob();
     const file = new File([blob], fileName, { type: "application/octet-stream" });
-
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({
-        files: [file],
-        title: "Backup Database Laundry Pro",
-        text: "File backup database Laundry Pro (" + fileName + ")"
-      });
+      await navigator.share({ files: [file], title: "Backup Database Laundry Pro", text: "File backup database Laundry Pro (" + fileName + ")" });
       return;
     }
   } catch (e) {}
-
   if (hint) {
     hint.style.display = "block";
-    hint.innerHTML = "✅ File <b>" + fileName + "</b> sedang diunduh ke folder <b>Download</b>. Setelah WhatsApp terbuka, tekan ikon <b>Klip / Dokumen</b> lalu pilih file tersebut.";
+    hint.innerHTML = "✅ File <b>" + fileName + "</b> sedang diunduh ke folder <b>Download</b>. Setelah WhatsApp terbuka, lampirkan file tersebut secara manual.";
   }
   const a = document.createElement("a");
-  a.href = "/kasir/backup-file";
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => {
-    window.location.href = "https:" + String.fromCharCode(47,47) + "wa.me" + String.fromCharCode(47) + waNumber + "?text=" + pesan;
-  }, 800);
-  window.location.href = "/kasir/backup-file";
+  a.href = "/kasir/backup-file"; a.download = fileName;
+  document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function() {
-    const waUrl2 = "https:" + String.fromCharCode(47, 47) + "api.what" + "sapp.com" + String.fromCharCode(47) + "send?phone=" + waNumber + "&text=" + pesan; fetch("/open_wa?url=" + encodeURIComponent(waUrl2)).then(r => r.text()).then(t => { if (t !== "OK") window.open(waUrl2, "_blank"); }).catch(() => window.open(waUrl2, "_blank"));
-  }, 1500);
+    const waUrl2 = "https:" + String.fromCharCode(47, 47) + "api.what" + "sapp.com" + String.fromCharCode(47) + "send?phone=" + waNumber + "&text=" + pesan;
+    fetch("/open_wa?url=" + encodeURIComponent(waUrl2)).then(r => r.text()).then(t => { if (t !== "OK") window.open(waUrl2, "_blank"); }).catch(() => window.open(waUrl2, "_blank"));
+  }, 1200);
 }
 </script>
 <script>
