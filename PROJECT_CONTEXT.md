@@ -29,3 +29,9 @@
 ## 3. Langkah Berikutnya
 1. Mengunduh dan menguji `.apk` hasil build commit `bc4eb3e` dari GitHub Actions / Releases di perangkat Android (khususnya fitur **Pilih File Backup** & **Cari di Folder Lainnya...**).
 2. Melakukan commit & push pembaruan `PROJECT_CONTEXT.md` ke branch `main`.
+
+## 4. Aturan Teknis & Larangan Penting (Flet v0.80+ / APK)
+- **Versi Flet (`flet-build-action@v1`):** Menggunakan API Flet v0.80+ (`ft.run(main)`, `flet_webview.WebView`, port `18080`).
+- **DILARANG memasukkan `ft.FilePicker` ke `page.overlay`:** Akan memicu error merah `Unknown control: FilePicker` di layar APK. Gunakan pola asinkron: `files = await ft.FilePicker().pick_files(...)`.
+- **Jembatan Native Android (`main.py` ↔ `app.py`):** Gunakan `web_app.OPEN_URL_HANDLER` untuk WhatsApp/RawBT/unduhan eksternal dan `web_app.PICK_FILE_HANDLER` (`POST /pick_backup_file`) untuk pemilih file restore `.lpb`/`.db`.
+- **Dual-Mode Browser & APK (`templates/admin.html`):** Deteksi `navigator.userAgent.includes("wv") || window.location.port === "18080"` sebelum memanggil `/pick_backup_file`, agar klik `<input type="file">` di Chrome (`127.0.0.1:5050`) tetap sinkron dan tidak diblokir *user gesture*.
