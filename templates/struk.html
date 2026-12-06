@@ -28,7 +28,7 @@
   <button onclick="cetakRawBT()" class="btn btn-green" style="margin-bottom:8px">🖨️ Cetak Printer Bluetooth (RawBT)</button>
   <button onclick="salinStruk()" class="btn btn-outline" style="color:#fff;margin-bottom:8px">📋 Salin Teks Struk (Kirim WA)</button>
 <button onclick="kirimWA()" class="btn" style="background:#16a34a;color:#fff;margin-bottom:8px">💬 Kirim Langsung ke WhatsApp</button>
-  <a href="/" class="btn" style="background:#475569">⬅️ Kembali ke Kasir</a>
+  {% if from_pelunasan %}<button type="button" onclick="kembaliKePelunasan()" class="btn" style="background:#475569">⬅️ Kembali ke Pelunasan</button>{% else %}{% if from_pelunasan %}<button type="button" onclick="kembaliKePelunasan()" class="btn" style="background:#475569">⬅️ Kembali ke Pelunasan</button>{% else %}<a href="/" class="btn" style="background:#475569">⬅️ Kembali ke Kasir</a>{% endif %}{% endif %}
 </div>
 <script>
 function _logoToEscPos(imgEl, maxW) {
@@ -139,4 +139,14 @@ function kirimWA() {
     .then(txt => { if (txt !== "OK") window.open(waUrl, "_blank"); })
     .catch(() => { window.open(waUrl, "_blank"); });
 }
+
+function kembaliKePelunasan(){sessionStorage.removeItem("force_refresh_pelunasan");window.location.replace("/?open_pelunasan=1&_t="+Date.now());}
+{% if from_pelunasan %}
+document.addEventListener("DOMContentLoaded",function(){history.replaceState({b:1},"",location.href);history.pushState({t:1},"",location.href);window.addEventListener("popstate",kembaliKePelunasan);});
+{% endif %}
+
+function kembaliKePelunasan(){sessionStorage.removeItem("force_refresh_pelunasan");window.location.replace("/?open_pelunasan=1&_t="+Date.now());}
+{% if from_pelunasan %}
+document.addEventListener("DOMContentLoaded",function(){history.replaceState({b:1},"",location.href);history.pushState({t:1},"",location.href);window.addEventListener("popstate",kembaliKePelunasan);});
+{% endif %}
 </script></body></html>

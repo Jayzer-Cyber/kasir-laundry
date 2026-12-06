@@ -150,11 +150,11 @@
         </div>
         <div style="font-size:12px;color:var(--muted);margin-top:3px">{{t.created_at[:10]}} • {{t.service_name}} ({{t.weight_or_qty}} {{t.unit}}) • <b>{{format_rupiah(t.total_amount)}}</b></div>
       </div>
-      <form method="post" action="/update/{{t.invoice_code}}" style="display:flex;gap:5px">
+      <form method="post" action="/update/{{t.invoice_code}}" data-inv="{{t.invoice_code}}" data-name="{{t.customer_name}}" data-total="{{format_rupiah(t.total_amount)}}" style="display:flex;gap:5px">
         {% if t.payment_status != 'LUNAS' %}
-          <select name="payment_method" style="width:72px;margin:0;padding:5px;font-size:11px"><option value="CASH">CASH</option><option value="QRIS">QRIS</option></select><button name="payment_status" value="LUNAS" class="btn btn-sm btn-green">Lunasi</button>
+          <select name="payment_method" style="width:72px;margin:0;padding:5px;font-size:11px"><option value="CASH">CASH</option><option value="QRIS">QRIS</option></select><input type="hidden" name="payment_status" value="LUNAS"><button type="button" onclick="konfirmasiLunasi(this)" class="btn btn-sm btn-green">Lunasi</button>
         {% endif %}
-        <a href="/struk/{{t.invoice_code}}" class="btn btn-sm btn-outline">🖨️</a>
+        <a href="/struk/{{t.invoice_code}}?from_pelunasan=1" class="btn btn-sm btn-outline">🖨️</a>
       </form>
     </div>
     {% endfor %}
@@ -580,7 +580,10 @@ document.addEventListener("DOMContentLoaded", function() {
   hubWrapper.appendChild(grid);
   container.insertBefore(hubWrapper, cards[0]);
 
-  const savedTab = sessionStorage.getItem("kasir_active_tab");
+  const up = new URLSearchParams(location.search);
+let pIdx = cards.findIndex(c => { const h = c.querySelector("h3"); return h && (h.innerText.toLowerCase().includes("cari nota") || h.innerText.toLowerCase().includes("pelunasan")); });
+if (up.get("open_pelunasan") === "1" && pIdx >= 0) { sessionStorage.setItem("kasir_active_tab", String(pIdx)); history.replaceState(null, "", "/"); history.pushState({ kasirTab: pIdx }, "", "#kasir-" + pIdx); openCard(pIdx, false); return; }
+const savedTab = sessionStorage.getItem("kasir_active_tab");
   if (savedTab !== null && cards[parseInt(savedTab, 10)]) {
     if (!window.location.hash.startsWith("#kasir-")) {
       history.replaceState(null, "", window.location.pathname);
@@ -593,4 +596,11 @@ document.addEventListener("DOMContentLoaded", function() {
   }
 });
 </script>
-</body></html>
+<div id="mLunasi" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:9999;align-items:center;justify-content:center;padding:16px"><div style="background:var(--card,#fff);color:var(--text,#0f172a);width:100%;max-width:350px;border-radius:14px;padding:18px;box-shadow:0 12px 30px rgba(0,0,0,.3)"><div style="font-size:16px;font-weight:700;margin-bottom:6px">💰 Konfirmasi Pelunasan</div><p style="font-size:12.5px;color:var(--muted,#64748b);margin:0 0 10px">Yakin ingin melunasi nota ini?</p><div style="background:var(--input-bg,#f8fafc);border-radius:10px;padding:10px;font-size:12.5px;line-height:1.6;margin-bottom:14px"><div>No. Nota : <b id="klInv">-</b></div><div>Pelanggan : <b id="klName">-</b></div><div>Total : <b id="klTotal" style="color:#16a34a">-</b></div><div>Metode : <b id="klMethod">-</b></div></div><div style="display:flex;gap:8px"><button type="button" onclick="tutupLunasi()" class="btn btn-outline" style="flex:1;margin:0">Batal</button><button type="button" onclick="prosesLunasi()" class="btn btn-green" style="flex:1;margin:0">✅ Ya, Lunasi</button></div></div></div>
+<script>
+let _fL=null;
+function konfirmasiLunasi(b){const f=b.closest("form");_fL=f;const m=f.querySelector("select[name=payment_method]");document.getElementById("klInv").textContent=f.dataset.inv;document.getElementById("klName").textContent=f.dataset.name;document.getElementById("klTotal").textContent=f.dataset.total;document.getElementById("klMethod").textContent=m?m.value:"CASH";document.getElementById("mLunasi").style.display="flex";}
+function tutupLunasi(){document.getElementById("mLunasi").style.display="none";_fL=null;}
+function prosesLunasi(){if(_fL){sessionStorage.setItem("force_refresh_pelunasan","1");_fL.submit();}}
+window.addEventListener("pageshow",function(e){if(e.persisted||sessionStorage.getItem("force_refresh_pelunasan")==="1"){sessionStorage.removeItem("force_refresh_pelunasan");const u=new URL(location.href);u.searchParams.set("open_pelunasan","1");u.searchParams.set("_t",Date.now());location.replace(u.toString());}});
+</script></body></html>
