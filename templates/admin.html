@@ -491,12 +491,33 @@ function changeCustPage(d) { renderAdminCust(custPage + d); }
     <input type="hidden" name="act" value="restore">
     <div class="row">
       <input type="file" id="dbFileInput" name="db_file" accept=".lpb,.db,application/octet-stream" required style="font-size:12px;" onclick="if(window._apkPick){event.preventDefault();window._apkPick();}">
+<div id="dlRestoreList" style="margin-top:8px;"></div>
 <script>
 window._apkPick = function() {
-  if (!confirm("Data saat ini akan ditimpa oleh file backup. Lanjutkan?")) return;
-  fetch("/pick_restore_file").then(r => r.text()).then(t => {
-    if (t !== "OK") { document.getElementById("dbFileInput").onclick = null; document.getElementById("dbFileInput").click(); }
-  }).catch(() => { document.getElementById("dbFileInput").onclick = null; document.getElementById("dbFileInput").click(); });
+  fetch("/list_download_backups").then(r => r.json()).then(list => {
+    if (!list || list.length === 0) {
+      document.getElementById("dbFileInput").onclick = null;
+      document.getElementById("dbFileInput").click();
+      return;
+    }
+    let box = document.getElementById("dlRestoreList");
+    box.innerHTML = "<div style='font-size:12px;font-weight:bold;margin-bottom:4px;'>Pilih File Backup di Folder Download HP:</div>" +
+      list.map(f => `<button type="button" class="btn" style="width:100%;text-align:left;margin-bottom:4px;font-size:12px;background:#1E293B;color:#FFF;" onclick="doRestorePath('${f.path}', '${f.name}')">📂 ${f.name}</button>`).join("");
+  }).catch(() => {
+    document.getElementById("dbFileInput").onclick = null;
+    document.getElementById("dbFileInput").click();
+  });
+};
+window.doRestorePath = function(p, n) {
+  if (!confirm("Restore database dari " + n + "? Data saat ini akan ditimpa.")) return;
+  fetch("/restore_from_path", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({path: p})
+  }).then(r => r.json()).then(d => {
+    if (d.ok) window.location.reload();
+    else alert("Gagal restore: " + (d.msg || "Error"));
+  });
 };
 </script>
       <button class="btn">Restore</button>

@@ -436,12 +436,17 @@ def admin_panel():
 OPEN_URL_HANDLER = None
 PICK_FILE_HANDLER = None
 
-@app.route("/pick_restore_file")
-def pick_restore_file():
-    if callable(PICK_FILE_HANDLER):
-        PICK_FILE_HANDLER()
-        return ("OK", 200)
-    return ("NO_HANDLER", 200)
+@app.route("/list_download_backups")
+def list_download_backups():
+    if "user" not in session or session["user"]["role"] != "ADMIN":
+        return jsonify([])
+    dl_dir = "/storage/emulated/0/Download"
+    files = []
+    if os.path.isdir(dl_dir):
+        for fn in sorted(os.listdir(dl_dir), reverse=True):
+            if fn.lower().endswith((".db", ".lpb")):
+                files.append({"name": fn, "path": os.path.join(dl_dir, fn)})
+    return jsonify(files)
 
 @app.route("/restore_from_path", methods=["POST"])
 def restore_from_path():

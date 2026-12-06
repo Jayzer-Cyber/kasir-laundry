@@ -307,21 +307,6 @@ def main(page: ft.Page):
                     pass
         page.run_task(_run)
 
-    async def _on_picked(e):
-        files = getattr(e, "files", None)
-        if not files or not files[0].path: return
-        js = f"fetch('/restore_from_path',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{path:{repr(files[0].path)}}})}}).then(r=>r.json()).then(d=>{{if(d.ok)window.location.reload();else alert(d.msg);}});"
-        await wv.run_javascript(js)
-
-    fpicker = ft.FilePicker(on_result=_on_picked)
-    page.overlay.append(fpicker)
-    def _trig_fp():
-        async def _run():
-            r = fpicker.pick_files(allow_multiple=False)
-            if hasattr(r, "__await__"): await r
-        page.run_task(_run)
-
-    web_app.PICK_FILE_HANDLER = _trig_fp
     web_app.OPEN_URL_HANDLER = _direct_open_url
     page.views.append(main_view)
     page.update()
