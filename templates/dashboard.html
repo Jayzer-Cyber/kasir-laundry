@@ -583,6 +583,8 @@ document.addEventListener("DOMContentLoaded", function() {
   const up = new URLSearchParams(location.search);
 let pIdx = cards.findIndex(c => { const h = c.querySelector("h3"); return h && (h.innerText.toLowerCase().includes("cari nota") || h.innerText.toLowerCase().includes("pelunasan")); });
 if (up.get("open_pelunasan") === "1" && pIdx >= 0) { sessionStorage.setItem("kasir_active_tab", String(pIdx)); history.replaceState(null, "", "/"); history.pushState({ kasirTab: pIdx }, "", "#kasir-" + pIdx); openCard(pIdx, false); return; }
+let tIdx = cards.findIndex(c => { const h = c.querySelector("h3"); return h && h.innerText.toLowerCase().includes("transaksi"); });
+if (up.get("open_transaksi") === "1" && tIdx >= 0) { sessionStorage.setItem("kasir_active_tab", String(tIdx)); history.replaceState(null, "", "/"); history.pushState({ kasirTab: tIdx }, "", "#kasir-" + tIdx); openCard(tIdx, false); return; }
 const savedTab = sessionStorage.getItem("kasir_active_tab");
   if (savedTab !== null && cards[parseInt(savedTab, 10)]) {
     if (!window.location.hash.startsWith("#kasir-")) {
@@ -602,5 +604,5 @@ let _fL=null;
 function konfirmasiLunasi(b){const f=b.closest("form");_fL=f;const m=f.querySelector("select[name=payment_method]");document.getElementById("klInv").textContent=f.dataset.inv;document.getElementById("klName").textContent=f.dataset.name;document.getElementById("klTotal").textContent=f.dataset.total;document.getElementById("klMethod").textContent=m?m.value:"CASH";document.getElementById("mLunasi").style.display="flex";}
 function tutupLunasi(){document.getElementById("mLunasi").style.display="none";_fL=null;}
 function prosesLunasi(){if(_fL){sessionStorage.setItem("force_refresh_pelunasan","1");_fL.submit();}}
-window.addEventListener("pageshow",function(e){if(e.persisted||sessionStorage.getItem("force_refresh_pelunasan")==="1"){sessionStorage.removeItem("force_refresh_pelunasan");const u=new URL(location.href);u.searchParams.set("open_pelunasan","1");u.searchParams.set("_t",Date.now());location.replace(u.toString());}});
+window.addEventListener("pageshow",function(){if(sessionStorage.getItem("force_refresh_pelunasan")==="1"){sessionStorage.removeItem("force_refresh_pelunasan");const u=new URL(location.href);u.searchParams.set("open_pelunasan","1");u.searchParams.set("_t",Date.now());location.replace(u.toString());}});
 </script></body></html>

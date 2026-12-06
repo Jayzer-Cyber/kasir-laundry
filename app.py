@@ -164,7 +164,7 @@ def update_tx(inv):
     ps = request.form.get("payment_status") or None
     models.update_transaction_status(inv, ls, ps, request.form.get("payment_method", "CASH"))
     if ps == "LUNAS":
-        return redirect(url_for("struk", inv=inv))
+        return redirect(url_for("struk", inv=inv, from_transaksi="1"))
     flash(f"Nota {inv} diperbarui!", "success")
     return redirect(url_for("dashboard"))
 
@@ -180,7 +180,7 @@ def struk(inv):
         tx["weight_or_qty"], tx["unit"], tx["total_amount"],
         tx["payment_status"], session["user"]["username"], tx["payment_method"], tx["paid_at"], tx["customer_phone"], tx["pickup_date"], models.get_transaction_items(inv), (tx["receipt_note"] if "receipt_note" in tx_keys else ""), created_dt
     )
-    return render_template("struk.html", rcp=rcp, inv=inv, is_lunas=(tx["payment_status"] == "LUNAS"), from_pelunasan=(request.args.get("from_pelunasan") == "1"))
+    return render_template("struk.html", rcp=rcp, inv=inv, is_lunas=(tx["payment_status"] == "LUNAS"), from_pelunasan=(request.args.get("from_pelunasan") == "1"), from_transaksi=(request.args.get("from_transaksi") == "1"), from_transaksi=(request.args.get("from_transaksi") == "1"))
 
 @app.route("/pengeluaran", methods=["POST"])
 def pengeluaran():

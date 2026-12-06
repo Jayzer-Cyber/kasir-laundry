@@ -28,7 +28,7 @@
   <button onclick="cetakRawBT()" class="btn btn-green" style="margin-bottom:8px">🖨️ Cetak Printer Bluetooth (RawBT)</button>
   <button onclick="salinStruk()" class="btn btn-outline" style="color:#fff;margin-bottom:8px">📋 Salin Teks Struk (Kirim WA)</button>
 <button onclick="kirimWA()" class="btn" style="background:#16a34a;color:#fff;margin-bottom:8px">💬 Kirim Langsung ke WhatsApp</button>
-  {% if from_pelunasan %}<button type="button" onclick="kembaliKePelunasan()" class="btn" style="background:#475569">⬅️ Kembali ke Pelunasan</button>{% else %}{% if from_pelunasan %}<button type="button" onclick="kembaliKePelunasan()" class="btn" style="background:#475569">⬅️ Kembali ke Pelunasan</button>{% else %}<a href="/" class="btn" style="background:#475569">⬅️ Kembali ke Kasir</a>{% endif %}{% endif %}
+  {% if from_pelunasan %}<button type="button" onclick="kembaliKePelunasan()" class="btn" style="background:#475569">⬅️ Kembali ke Pelunasan</button>{% else %}{% if from_pelunasan %}<button type="button" onclick="kembaliKeTab('open_pelunasan')" class="btn" style="background:#475569">⬅️ Kembali ke Pelunasan</button>{% elif from_transaksi %}<button type="button" onclick="kembaliKeTab('open_transaksi')" class="btn" style="background:#475569">⬅️ Kembali ke Transaksi Baru</button>{% else %}<a href="/" class="btn" style="background:#475569">⬅️ Kembali ke Kasir</a>{% endif %}{% endif %}
 </div>
 <script>
 function _logoToEscPos(imgEl, maxW) {
@@ -140,9 +140,9 @@ function kirimWA() {
     .catch(() => { window.open(waUrl, "_blank"); });
 }
 
-function kembaliKePelunasan(){sessionStorage.removeItem("force_refresh_pelunasan");window.location.replace("/?open_pelunasan=1&_t="+Date.now());}
-{% if from_pelunasan %}
-document.addEventListener("DOMContentLoaded",function(){history.replaceState({b:1},"",location.href);history.pushState({t:1},"",location.href);window.addEventListener("popstate",kembaliKePelunasan);});
+function kembaliKeTab(p){sessionStorage.removeItem("force_refresh_pelunasan");window.location.replace("/?"+p+"=1&_t="+Date.now());}
+{% if from_pelunasan or from_transaksi %}
+document.addEventListener("DOMContentLoaded",function(){history.replaceState({b:1},"",location.href);history.pushState({t:1},"",location.href);window.addEventListener("popstate",function(){kembaliKeTab('{{ "open_pelunasan" if from_pelunasan else "open_transaksi" }}');});});
 {% endif %}
 
 function kembaliKePelunasan(){sessionStorage.removeItem("force_refresh_pelunasan");window.location.replace("/?open_pelunasan=1&_t="+Date.now());}
