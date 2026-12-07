@@ -19,6 +19,12 @@ app = Flask(
     static_folder=os.path.join(BASE_DIR, "static"),
 )
 app.secret_key = "laundry_pro_webview_secret"
+
+def set_flash(msg, cat="success"):
+    session.pop("_flashes", None)
+    flash(msg, cat)
+
+
 def get_app_version():
     try:
         from src.version import APP_VERSION
@@ -356,7 +362,7 @@ def admin_panel():
                 "m4" in request.form,
                 "m5" in request.form
                 )
-            flash("Tampilan menu kasir berhasil diperbarui!", "success")
+            set_flash("Tampilan menu kasir berhasil diperbarui!", "success")
         elif act == "reset_invoice":
             new_seri = (request.form.get("inv_series") or "A").strip().upper()
             start_num = max(1, int(request.form.get("inv_start_num") or 1))
@@ -368,19 +374,19 @@ def admin_panel():
             conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('invoice_next_num', ?)", (str(start_num),))
             conn.commit()
             conn.close()
-            flash(f"Penomoran nota diatur! Nota berikutnya: {pref}-{tgl_kode}-{new_seri}{start_num:03d}", "success")
+            set_flash(f"Penomoran nota diatur! Nota berikutnya: {pref}-{tgl_kode}-{new_seri}{start_num:03d}", "success")
         elif act == "struk":
             models.update_receipt_settings(request.form["h1"], request.form["h2"], request.form["f1"], request.form["f2"], request.form["f3"], request.form["width"], request.form.get("prefix", "INV"), "1" if request.form.get("show_pickup_date") else "0", "1" if request.form.get("show_pickup_time") else "0")
-            flash("Setting kertas & teks struk disimpan!", "success")
+            set_flash("Setting kertas & teks struk disimpan!", "success")
         elif act == "user":
             ok = models.add_user(request.form["username"].strip(), request.form["password"], request.form["role"])
-            flash("User dibuat!" if ok else "Username sudah dipakai!", "success" if ok else "danger")
+            set_flash("User dibuat!" if ok else "Username sudah dipakai!", "success" if ok else "danger")
         elif act == "ubah_pw":
             models.update_user_password(int(request.form["uid"]), request.form["new_password"])
-            flash("Password akun berhasil diperbarui!", "success")
+            set_flash("Password akun berhasil diperbarui!", "success")
         elif act == "hapus_user":
             ok = models.delete_user(int(request.form["uid"]))
-            flash("Akun berhasil dihapus!" if ok else "Akun admin utama tidak boleh dihapus!", "success" if ok else "danger")
+            set_flash("Akun berhasil dihapus!" if ok else "Akun admin utama tidak boleh dihapus!", "success" if ok else "danger")
         elif act == "save_owner_wa":
             raw_wa = "".join(c for c in request.form.get("owner_wa", "") if c.isdigit())
             if raw_wa.startswith("0"):
@@ -389,7 +395,7 @@ def admin_panel():
             conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('owner_wa', ?)", (raw_wa,))
             conn.commit()
             conn.close()
-            flash("Nomor WhatsApp Owner penerima backup berhasil disimpan!", "success")
+            set_flash("Nomor WhatsApp Owner penerima backup berhasil disimpan!", "success")
         elif act == "backup":
             raw_name = request.form.get("backup_name", "").strip()
             if not raw_name:
@@ -410,9 +416,9 @@ def admin_panel():
                 try:
                     os.makedirs(dl_dir, exist_ok=True)
                     shutil.copy2(tmp_backup, os.path.join(dl_dir, safe_name))
-                    flash(f"Backup disimpan ke folder Download: {safe_name}", "success")
+                    set_flash(f"Backup disimpan ke folder Download: {safe_name}", "success")
                 except Exception as ex:
-                    flash(f"Gagal simpan ke Download: {ex}", "danger")
+                    set_flash(f"Gagal simpan ke Download: {ex}", "danger")
                 return redirect(url_for("admin_panel"))
             return send_file(tmp_backup, as_attachment=True, download_name=safe_name)
         elif act == "restore":

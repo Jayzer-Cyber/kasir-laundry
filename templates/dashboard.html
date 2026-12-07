@@ -629,4 +629,9 @@ window.addEventListener("pageshow",function(e){if(e.persisted){window.location.r
   render();
 })();
 </script>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  document.querySelectorAll(".alert").forEach(el => setTimeout(() => { el.style.opacity="0"; setTimeout(() => el.remove(), 400); }, 3500));
+});
+</script>
 </body></html>

@@ -185,39 +185,46 @@
 
   <div class="card">
     <h3>🖨️ Setting Kertas & Teks Struk</h3>
-    <form method="post">
-      <input type="hidden" name="act" value="struk">
-      <select name="width">
-        <option value="32" {{'selected' if cfg.paper_width=='32'}}>Kertas Kecil 58mm (32 huruf)</option>
-        <option value="30" {{'selected' if cfg.paper_width=='30'}}>Kertas Mini 58mm Padat (30 huruf)</option>
-        <option value="48" {{'selected' if cfg.paper_width=='48'}}>Kertas Besar 80mm (48 huruf)</option>
-      </select>
-      <div class="row"><input name="prefix" value="{{cfg.invoice_prefix or 'INV'}}" placeholder="Kode Outlet (misal: OUT1)" maxlength="8"><input name="h1" value="{{cfg.header_1}}" placeholder="Nama Toko (Header 1)"></div>
-      <input name="h2" value="{{cfg.header_2}}" placeholder="Alamat / No HP Toko (Header 2)">
-      <input name="f1" value="{{cfg.footer_1}}" placeholder="Footer 1">
-      <input name="f2" value="{{cfg.footer_2}}" placeholder="Footer 2">
-      <input name="f3" value="{{cfg.footer_3}}" placeholder="Footer 3">
-      <label style="display:flex;align-items:center;gap:8px;margin:8px 0 6px;font-size:13px;cursor:pointer">
-        <input type="checkbox" name="show_pickup_date" value="1" style="width:auto;margin:0" {{'checked' if cfg.get('show_pickup_date', '1')=='1'}}> Tampilkan Tanggal Ambil di Kasir & Struk
-      </label>
-      <label style="display:flex;align-items:center;gap:8px;margin:4px 0 12px;font-size:13px;cursor:pointer">
-        <input type="checkbox" name="show_pickup_time" value="1" style="width:auto;margin:0" {{'checked' if cfg.show_pickup_time=='1'}}> Tampilkan Jam pada Tanggal Ambil
-      </label>
-      <button class="btn">Simpan Pengaturan Struk</button>
-    </form>
-      <hr style="border:none;border-top:1px solid var(--border,#cbd5e1);margin:14px 0;">
-    <div style="font-weight:bold;font-size:13px;margin-bottom:4px;">Atur / Reset Nomor Nota Berikutnya</div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">
-      Format aktif: <b>{{(cfg.invoice_prefix or 'INV')}}-YYYYMM-{{(cfg.invoice_series or 'A')}}{{'%03d' % ((cfg.invoice_next_num or '1')|int)}}</b>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(148,163,184,0.12);padding:5px;border-radius:12px;margin-bottom:14px">
+      <button type="button" id="btnSubStrukKertas" onclick="switchStrukSub('kertas')" style="padding:9px 8px;border-radius:9px;border:none;font-size:12px;font-weight:700;cursor:pointer;background:var(--primary,#2563eb);color:#fff">🧾 Kertas & Teks</button>
+      <button type="button" id="btnSubStrukNota" onclick="switchStrukSub('nota')" style="padding:9px 8px;border-radius:9px;border:none;font-size:12px;font-weight:700;cursor:pointer;background:transparent;color:var(--muted,#94a3b8)">🔢 Reset No. Nota</button>
     </div>
-    <form method="post">
-      <input type="hidden" name="act" value="reset_invoice">
-      <div class="row">
-        <input name="inv_series" value="{{cfg.invoice_series or 'A'}}" placeholder="Kode Seri Belakang (cth: A, B)" required>
-        <input type="number" min="1" name="inv_start_num" value="{{cfg.invoice_next_num or '1'}}" placeholder="Mulai Angka (cth: 1)" required>
+    <div id="subPanelStrukKertas">
+      <form method="post" onsubmit="return confirm('Simpan pengaturan kertas & teks struk sekarang?')">
+        <input type="hidden" name="act" value="struk">
+        <select name="width">
+          <option value="32" {{'selected' if cfg.paper_width=='32'}}>Kertas Kecil 58mm (32 huruf)</option>
+          <option value="30" {{'selected' if cfg.paper_width=='30'}}>Kertas Mini 58mm Padat (30 huruf)</option>
+          <option value="48" {{'selected' if cfg.paper_width=='48'}}>Kertas Besar 80mm (48 huruf)</option>
+        </select>
+        <div class="row"><input name="prefix" value="{{cfg.invoice_prefix or 'INV'}}" placeholder="Kode Outlet (misal: OUT1)" maxlength="8"><input name="h1" value="{{cfg.header_1}}" placeholder="Nama Toko (Header 1)"></div>
+        <input name="h2" value="{{cfg.header_2}}" placeholder="Alamat / No HP Toko (Header 2)">
+        <input name="f1" value="{{cfg.footer_1}}" placeholder="Footer 1">
+        <input name="f2" value="{{cfg.footer_2}}" placeholder="Footer 2">
+        <input name="f3" value="{{cfg.footer_3}}" placeholder="Footer 3">
+        <label style="display:flex;align-items:center;gap:8px;margin:8px 0 6px;font-size:13px;cursor:pointer">
+          <input type="checkbox" name="show_pickup_date" value="1" style="width:auto;margin:0" {{'checked' if cfg.get('show_pickup_date', '1')=='1'}}> Tampilkan Tanggal Ambil di Kasir & Struk
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;margin:4px 0 12px;font-size:13px;cursor:pointer">
+          <input type="checkbox" name="show_pickup_time" value="1" style="width:auto;margin:0" {{'checked' if cfg.show_pickup_time=='1'}}> Tampilkan Jam pada Tanggal Ambil
+        </label>
+        <button type="submit" class="btn">Simpan Pengaturan Struk</button>
+      </form>
+    </div>
+    <div id="subPanelStrukNota" style="display:none">
+      <div style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);border-radius:10px;padding:10px 12px;margin-bottom:12px">
+        <div style="font-weight:700;font-size:13px;margin-bottom:4px">🔢 Atur / Reset Nomor Nota Berikutnya</div>
+        <div style="font-size:12px;color:var(--muted)">Format aktif: <b>{{(cfg.invoice_prefix or 'INV')}}-YYYYMM-{{(cfg.invoice_series or 'A')}}{{'%03d' % ((cfg.invoice_next_num or '1')|int)}}</b></div>
       </div>
-      <button class="btn btn-amber">Terapkan / Reset Nomor Nota</button>
-    </form>
+      <form method="post" onsubmit="return confirm('Yakin ingin menerapkan / mereset nomor urut nota berikutnya? Pastikan nomor baru tidak bentrok dengan nota yang sudah ada.')">
+        <input type="hidden" name="act" value="reset_invoice">
+        <div class="row">
+          <input name="inv_series" value="{{cfg.invoice_series or 'A'}}" placeholder="Kode Seri (cth: A, B)" maxlength="4" required>
+          <input type="number" min="1" name="inv_start_num" value="{{cfg.invoice_next_num or '1'}}" placeholder="Mulai Angka (cth: 1)" required>
+        </div>
+        <button type="submit" class="btn btn-amber">Terapkan / Reset Nomor Nota</button>
+      </form>
+    </div>
   </div>
 
   <div class="card">
@@ -1310,6 +1317,25 @@ document.addEventListener("DOMContentLoaded", function() {
     const tbl = stkForm.closest("table");
     initPag(tbl.parentElement || tbl, Array.from(tbl.querySelectorAll("tbody > tr")), "catatan");
   }
+});
+</script>
+<script>
+function switchStrukSub(tab) {
+  const pK = document.getElementById("subPanelStrukKertas"), pN = document.getElementById("subPanelStrukNota");
+  const bK = document.getElementById("btnSubStrukKertas"), bN = document.getElementById("btnSubStrukNota");
+  if (!pK || !pN) return;
+  sessionStorage.setItem("admin_struk_sub", tab);
+  const isNota = (tab === "nota");
+  pK.style.display = isNota ? "none" : "block";
+  pN.style.display = isNota ? "block" : "none";
+  bN.style.background = isNota ? "var(--primary,#2563eb)" : "transparent";
+  bN.style.color = isNota ? "#fff" : "var(--muted,#94a3b8)";
+  bK.style.background = isNota ? "transparent" : "var(--primary,#2563eb)";
+  bK.style.color = isNota ? "var(--muted,#94a3b8)" : "#fff";
+}
+document.addEventListener("DOMContentLoaded", function() {
+  if (sessionStorage.getItem("admin_struk_sub") === "nota") switchStrukSub("nota");
+  document.querySelectorAll(".alert").forEach(el => setTimeout(() => { el.style.opacity="0"; setTimeout(() => el.remove(), 400); }, 3500));
 });
 </script>
 </body></html>
