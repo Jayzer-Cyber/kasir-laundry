@@ -626,5 +626,5 @@ document.addEventListener("submit", function(ev) {
   }
 })();
 
-window.addEventListener("pageshow",function(){const rt=sessionStorage.getItem("kasir_reload_tab");if(rt){sessionStorage.removeItem("kasir_reload_tab");const u=new URL(location.origin+"/");u.searchParams.set(rt,"1");u.searchParams.set("_t",Date.now());location.replace(u.toString());}});
+window.addEventListener("pageshow",function(e){const rt=sessionStorage.getItem("kasir_reload_tab");if(e.persisted||rt){sessionStorage.removeItem("kasir_reload_tab");const u=new URL(location.origin+"/");if(rt)u.searchParams.set(rt,"1");u.searchParams.set("_t",Date.now());location.replace(u.toString());}});
 </script></body></html>
