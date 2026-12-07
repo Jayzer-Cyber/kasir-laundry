@@ -215,6 +215,12 @@ def get_report_by_date_range(start_date, end_date):
         ORDER BY id DESC
     """, (start_date, end_date)).fetchall()
 
+    for col, cdef in [("discount_amount", "REAL DEFAULT 0"), ("delivery_fee", "REAL DEFAULT 0"), ("cash_received", "REAL DEFAULT 0")]:
+        try:
+            conn.execute(f"ALTER TABLE transactions ADD COLUMN {col} {cdef}")
+            conn.commit()
+        except Exception:
+            pass
     omzet_kotor = conn.execute("""
         SELECT COALESCE(SUM(total_amount),0) FROM transactions
         WHERE date(created_at) BETWEEN date(?) AND date(?)
