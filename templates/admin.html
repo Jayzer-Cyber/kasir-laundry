@@ -24,13 +24,134 @@
     </form>
 
     <div class="stat-grid">
-      <div class="stat-box" style="background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1"><small>Omzet Kotor (Order)</small><div style="font-weight:bold;font-size:15px">{{format_rupiah(summary.omzet_kotor)}}</div></div>
-      <div class="stat-box" style="background:#fef3c7;color:#92400e"><small>Piutang Pending</small><div style="font-weight:bold;font-size:15px">{{format_rupiah(summary.piutang)}}</div></div>
-      <div class="stat-box" style="background:#dcfce7;color:#166534"><small>Omzet Tunai Periode Ini</small><div style="font-weight:bold;font-size:15px">{{format_rupiah(summary.omzet_tunai)}}</div></div>
-      <div class="stat-box" style="background:#e0e7ff;color:#3730a3"><small>Omzet Pelunasan Piutang</small><div style="font-weight:bold;font-size:15px">{{format_rupiah(summary.omzet_pelunasan)}}</div></div>
-      <div class="stat-box" style="background:#fee2e2;color:#991b1b"><small>Pengeluaran</small><div style="font-weight:bold;font-size:15px">{{format_rupiah(summary.expense)}}</div></div>
-      <div class="stat-box" style="background:#dbeafe;color:#1e40af"><small>Laba Bersih Kas</small><div style="font-weight:bold;font-size:15px">{{format_rupiah(summary.net_profit)}}</div></div>
-    </div>
+      <div style="grid-column:1 / -1">
+        <button type="button" id="btnToggleRincianLap" onclick="toggleRincianLap()" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:12px;border:1px solid var(--border,#334155);background:linear-gradient(135deg,rgba(37,99,235,0.14),rgba(59,130,246,0.06));color:var(--text,#f8fafc);font-size:13px;font-weight:700;cursor:pointer">
+          <span style="text-align:left">📊 Ringkasan Keuangan<br><small style="font-weight:600;color:var(--accent,#60a5fa)">Laba Bersih Kas: {{format_rupiah(summary.net_profit)}}</small></span>
+          <span id="icoToggleRincianLap" style="font-size:11.5px;color:var(--accent,#60a5fa);white-space:nowrap">▼ Buka</span>
+        </button>
+      </div>
+
+      <style>
+        .fin-sec-title {
+          grid-column: 1 / -1;
+          font-size: 10.5px;
+          font-weight: 800;
+          color: var(--muted, #94a3b8);
+          letter-spacing: 0.7px;
+          text-transform: uppercase;
+          margin-top: 6px;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+        .fin-sec-title::after {
+          content: "";
+          flex: 1;
+          height: 1px;
+          background: rgba(148, 163, 184, 0.18);
+        }
+        .fin-card {
+          background: rgba(15, 23, 42, 0.52);
+          border: 1px solid rgba(148, 163, 184, 0.18);
+          border-radius: 13px;
+          padding: 10px 12px;
+          text-align: left;
+          position: relative;
+          overflow: hidden;
+        }
+        .fin-card small {
+          display: block;
+          font-size: 11px;
+          font-weight: 600;
+          color: var(--muted, #94a3b8);
+          margin-bottom: 3px;
+        }
+        .fin-card .fin-val {
+          font-size: 14.5px;
+          font-weight: 900;
+          letter-spacing: -0.2px;
+        }
+        .fin-row-3 {
+          grid-column: 1 / -1;
+          gap: 7px;
+        }
+        .fin-row-3[style*="block"], .fin-row-3[style*="grid"] {
+          display: grid !important;
+          grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        }
+        .fin-mini {
+          background: rgba(15, 23, 42, 0.52);
+          border: 1px solid rgba(148, 163, 184, 0.18);
+          border-radius: 12px;
+          padding: 9px 8px;
+          text-align: center;
+        }
+        .fin-mini small {
+          display: block;
+          font-size: 10.5px;
+          font-weight: 600;
+          color: var(--muted, #94a3b8);
+          margin-bottom: 2px;
+          white-space: nowrap;
+        }
+        .fin-mini .fin-val {
+          font-size: 12.5px;
+          font-weight: 800;
+        }
+      </style>
+
+      <div class="extra-lap-box" style="display:none;grid-column:1 / -1;background:linear-gradient(135deg,#0f172a,#1e3a8a 55%,#0369a1);color:#ffffff;border:1px solid rgba(56,189,248,0.35);border-radius:16px;padding:14px 16px;text-align:left;box-shadow:0 10px 24px rgba(2,6,23,0.4)">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:11px;font-weight:800;letter-spacing:0.6px;color:#7dd3fc">💰 LABA BERSIH KAS</span>
+          <span style="font-size:10px;background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.4);padding:2px 8px;border-radius:999px;font-weight:700">Kas Masuk − Keluar</span>
+        </div>
+        <div style="font-size:22px;font-weight:900;margin:4px 0 2px;letter-spacing:-0.3px">{{format_rupiah(summary.net_profit)}}</div>
+        <div style="font-size:10.5px;color:#bae6fd;opacity:0.85">Saldo bersih periode terpilih</div>
+      </div>
+
+      <div class="extra-lap-box fin-sec-title" style="display:none">1. Pendapatan & Tagihan</div>
+      <div class="extra-lap-box fin-card" style="display:none;border-left:3px solid #38bdf8">
+        <small>🧾 Omzet Kotor</small>
+        <div class="fin-val" style="color:var(--text,#f8fafc)">{{format_rupiah(summary.omzet_kotor)}}</div>
+      </div>
+      <div class="extra-lap-box fin-card" style="display:none;border-left:3px solid #fbbf24">
+        <small>⏳ Piutang Pending</small>
+        <div class="fin-val" style="color:#fbbf24">{{format_rupiah(summary.piutang)}}</div>
+      </div>
+
+      <div class="extra-lap-box fin-sec-title" style="display:none">2. Arus Kas & Metode Bayar</div>
+      <div class="extra-lap-box fin-card" style="display:none;border-left:3px solid #10b981">
+        <small>✅ Omzet Tunai</small>
+        <div class="fin-val" style="color:#34d399">{{format_rupiah(summary.omzet_tunai)}}</div>
+      </div>
+      <div class="extra-lap-box fin-card" style="display:none;border-left:3px solid #818cf8">
+        <small>🔄 Pelunasan Piutang</small>
+        <div class="fin-val" style="color:#a5b4fc">{{format_rupiah(summary.omzet_pelunasan)}}</div>
+      </div>
+      <div class="extra-lap-box fin-card" style="display:none;border-left:3px solid #22c55e">
+        <small>💵 Cash Laci</small>
+        <div class="fin-val" style="color:#4ade80">{{format_rupiah(summary.cash_masuk or 0)}}</div>
+      </div>
+      <div class="extra-lap-box fin-card" style="display:none;border-left:3px solid #60a5fa">
+        <small>📱 Non-Tunai (QRIS)</small>
+        <div class="fin-val" style="color:#93c5fd">{{format_rupiah(summary.non_cash_masuk or 0)}}</div>
+      </div>
+
+      <div class="extra-lap-box fin-sec-title" style="display:none">3. Pengeluaran & Penyesuaian</div>
+      <div class="extra-lap-box fin-row-3" style="display:none" id="rowBiayaPenyesuaian">
+        <div class="fin-mini" style="border-top:2px solid #f43f5e">
+          <small>💸 Keluar</small>
+          <div class="fin-val" style="color:#fda4af">{{format_rupiah(summary.expense)}}</div>
+        </div>
+        <div class="fin-mini" style="border-top:2px solid #fb7185">
+          <small>🏷️ Diskon</small>
+          <div class="fin-val" style="color:#fecdd3">{{format_rupiah(summary.total_diskon or 0)}}</div>
+        </div>
+        <div class="fin-mini" style="border-top:2px solid #38bdf8">
+          <small>🚚 Ongkir</small>
+          <div class="fin-val" style="color:#7dd3fc">{{format_rupiah(summary.total_ongkir or 0)}}</div>
+        </div>
+      </div></div>
 
     <div style="font-weight:bold;font-size:13px;margin:10px 0 6px 0">Detail Transaksi ({{report_txs|length}} Nota)</div>
     <div style="display:flex;flex-direction:column;gap:10px">
@@ -179,7 +300,22 @@
       <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px;cursor:pointer">
         <input type="checkbox" name="m5" value="1" style="width:auto;margin:0" {{'checked' if menus.m5}}> Kirim Backup Data ke WhatsApp Owner
       </label>
-      <button class="btn">Simpan Tampilan Menu Kasir</button>
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;cursor:pointer">
+        <input type="checkbox" name="opt_discount" value="1" style="width:auto;margin:0" {{'checked' if feature_opts.opt_discount}}> Diskon Transaksi
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;cursor:pointer">
+        <input type="checkbox" name="opt_delivery" value="1" style="width:auto;margin:0" {{'checked' if feature_opts.opt_delivery}}> Ongkir Antar-Jemput
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;cursor:pointer">
+        <input type="checkbox" name="opt_cash_calc" value="1" style="width:auto;margin:0" {{'checked' if feature_opts.opt_cash_calc}}> Kalkulator Uang Diterima & Kembalian
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;cursor:pointer">
+        <input type="checkbox" name="opt_rack_loc" value="1" style="width:auto;margin:0" {{'checked' if feature_opts.opt_rack_loc}}> Nomor Rak / Lokasi Simpan Cucian
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px;cursor:pointer">
+        <input type="checkbox" name="opt_laundry_status" value="1" style="width:auto;margin:0" {{'checked' if feature_opts.opt_laundry_status}}> Pelacakan Proses Cucian & WA Selesai
+      </label>
+      
     </form>
   </div>
 
@@ -1134,7 +1270,12 @@ document.addEventListener("DOMContentLoaded", function() {
     m2: { icon: "⛽", title: "Kontrol Stok Galon & Gas", sub: "Pantau & update stok barang ritel" },
     m3: { icon: "💸", title: "Catat Pengeluaran Kasir", sub: "Catat belanja bahan & operasional" },
     m4: { icon: "🧾", title: "Cari Nota & Pelunasan", sub: "Cetak ulang struk & lunasi piutang" },
-    m5: { icon: "📲", title: "Backup Data ke WhatsApp", sub: "Kirim laporan harian ke Owner" }
+    m5: { icon: "📲", title: "Backup Data ke WhatsApp", sub: "Kirim laporan harian ke Owner" },
+    opt_discount: { icon: "🏷️", title: "Diskon Transaksi", sub: "Input potongan harga pada transaksi" },
+    opt_delivery: { icon: "🚚", title: "Ongkir Antar-Jemput", sub: "Input biaya kurir jemput & antar" },
+    opt_cash_calc: { icon: "🧮", title: "Kalkulator Tunai & Kembalian", sub: "Hitung uang diterima & kembalian" },
+    opt_rack_loc: { icon: "🗄️", title: "Nomor Rak / Lokasi Simpan", sub: "Tandai posisi rak cucian per nota" },
+    opt_laundry_status: { icon: "🧺", title: "Pelacakan Proses & WA Selesai", sub: "Update proses cucian & notif WA otomatis" }
   };
 
   const listWrap = document.createElement("div");
@@ -1167,8 +1308,29 @@ document.addEventListener("DOMContentLoaded", function() {
     switchWrap.appendChild(cb);
     switchWrap.appendChild(slider);
 
-    cb.addEventListener("change", () => {
+    cb.addEventListener("change", async () => {
       cardLabel.classList.toggle("active", cb.checked);
+      const fd = new FormData();
+      form.querySelectorAll('input[type="checkbox"]').forEach(box => {
+        fd.append(box.name, box.checked ? "1" : "0");
+      });
+      try {
+        const res = await fetch("/admin/toggle_kasir_menu", { method: "POST", body: fd });
+        const data = await res.json();
+        if (data && data.ok) {
+          let toast = document.getElementById("autoSaveMenuToast");
+          if (!toast) {
+            toast = document.createElement("div");
+            toast.id = "autoSaveMenuToast";
+            toast.style.cssText = "position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;border:1px solid rgba(59,130,246,0.45);padding:10px 18px;border-radius:12px;font-size:12.5px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,0.3);z-index:9999;transition:opacity 0.25s";
+            document.body.appendChild(toast);
+          }
+          toast.innerText = "✅ Tampilan kasir diperbarui otomatis";
+          toast.style.opacity = "1";
+          clearTimeout(window._menuToastTimer);
+          window._menuToastTimer = setTimeout(() => { toast.style.opacity = "0"; }, 1800);
+        }
+      } catch (e) {}
     });
 
     cardLabel.appendChild(leftDiv);
@@ -1320,6 +1482,14 @@ document.addEventListener("DOMContentLoaded", function() {
 });
 </script>
 <script>
+function toggleRincianLap() {
+  const boxes = document.querySelectorAll(".extra-lap-box");
+  const ico = document.getElementById("icoToggleRincianLap");
+  if (!boxes.length) return;
+  const isOpen = boxes[0].style.display !== "none";
+  boxes.forEach(b => { b.style.display = isOpen ? "none" : "block"; });
+  if (ico) ico.innerText = isOpen ? "▼ Buka" : "▲ Tutup";
+}
 function switchStrukSub(tab) {
   const pK = document.getElementById("subPanelStrukKertas"), pN = document.getElementById("subPanelStrukNota");
   const bK = document.getElementById("btnSubStrukKertas"), bN = document.getElementById("btnSubStrukNota");
