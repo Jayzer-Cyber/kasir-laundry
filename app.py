@@ -118,7 +118,7 @@ def dashboard():
         q=q, bln=bln, st=st,
         txs=models.search_transactions_kasir(q, bln, st, 50),
         stock=models.get_retail_stock_summary(),
-        menus=models.get_kasir_menus(),
+        menus=models.get_kasir_menus(), feature_opts=models.get_kasir_feature_opts(),
         owner_wa=models.get_receipt_settings().get("owner_wa", ""),
         default_pickup=(datetime.now() + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M")
     )
@@ -160,15 +160,60 @@ def tambah_transaksi():
     receipt_note = request.form.get("receipt_note", "").strip()
     receipt_note = request.form.get("receipt_note", "").strip()
 
+    disc_amt = max(0.0, float(request.form.get("discount_amount") or 0))
+    deliv_fee = max(0.0, float(request.form.get("delivery_fee") or 0))
+    cash_rcv = max(0.0, float(request.form.get("cash_received") or 0))
+    final_total = max(0.0, total - disc_amt + deliv_fee)
     cid = models.get_or_create_customer(name, phone)
     inv = services.generate_invoice_code()
-    models.create_multi_transaction(inv, cid, items, total, pay, "SELESAI" if all_retail else "ANTREAN", pm, pickup, receipt_note)
+    models.create_multi_transaction(inv, cid, items, final_total, pay, "SELESAI" if all_retail else "ANTREAN", pm, pickup, receipt_note, disc_amt, deliv_fee, cash_rcv)
 
     for it in items:
         if it["is_retail"]:
             models.adjust_stock(it["sid"], "TERJUAL", it["qty"], f"Nota {inv} ({name})", session["user"]["username"])
 
     return redirect(url_for("struk", inv=inv, from_pelunasan="1"))
+
+
+
+@app.route("/admin/toggle_kasir_menu", methods=["POST"])
+def toggle_kasir_menu():
+    if "user" not in session or session["user"]["role"] != "ADMIN":
+        return jsonify({"ok": False}), 401
+    models.update_kasir_menus(
+        request.form.get("m1") == "1",
+        request.form.get("m2") == "1",
+        request.form.get("m3") == "1",
+        request.form.get("m4") == "1",
+        request.form.get("m5") == "1"
+    )
+    models.update_kasir_feature_opts(
+        request.form.get("opt_cash_calc") == "1",
+        request.form.get("opt_rack_loc") == "1",
+        request.form.get("opt_discount") == "1",
+        request.form.get("opt_delivery") == "1",
+        request.form.get("opt_laundry_status") == "1"
+    )
+    return jsonify({"ok": True})
+
+
+@app.route("/update_laundry_status/<inv>", methods=["POST"])
+def update_laundry_status(inv):
+    if "user" not in session:
+        return jsonify({"ok": False}), 401
+    st = (request.form.get("laundry_status") or "").strip().upper()
+    if st not in ("ANTREAN", "PROSES", "SIAP_DIAMBIL", "SUDAH_DIAMBIL", "SELESAI"):
+        return jsonify({"ok": False}), 400
+    models.update_transaction_status(inv, laundry_status=st)
+    return jsonify({"ok": True, "status": st})
+
+@app.route("/update_rack/<inv>", methods=["POST"])
+def update_rack(inv):
+    if "user" not in session:
+        return jsonify({"ok": False}), 401
+    rack = (request.form.get("rack_location") or "").strip()
+    models.update_transaction_rack(inv, rack)
+    return jsonify({"ok": True, "rack": rack})
 
 @app.route("/update/<inv>", methods=["POST"])
 def update_tx(inv):
@@ -191,7 +236,10 @@ def struk(inv):
     rcp = services.build_thermal_receipt(
         tx["invoice_code"], tx["customer_name"], tx["service_name"],
         tx["weight_or_qty"], tx["unit"], tx["total_amount"],
-        tx["payment_status"], session["user"]["username"], tx["payment_method"], tx["paid_at"], tx["customer_phone"], tx["pickup_date"], models.get_transaction_items(inv), (tx["receipt_note"] if "receipt_note" in tx_keys else ""), created_dt
+        tx["payment_status"], session["user"]["username"], tx["payment_method"], tx["paid_at"], tx["customer_phone"], tx["pickup_date"], models.get_transaction_items(inv), (tx["receipt_note"] if "receipt_note" in tx_keys else ""), created_dt,
+        (tx["discount_amount"] if "discount_amount" in tx_keys else 0),
+        (tx["delivery_fee"] if "delivery_fee" in tx_keys else 0),
+        (tx["cash_received"] if "cash_received" in tx_keys else 0)
     )
     return render_template("struk.html", rcp=rcp, inv=inv, is_lunas=(tx["payment_status"] == "LUNAS"), from_pelunasan=(request.args.get("from_pelunasan") == "1"), from_transaksi=(request.args.get("from_transaksi") == "1"))
 
@@ -361,8 +409,15 @@ def admin_panel():
                 "m3" in request.form,
                 "m4" in request.form,
                 "m5" in request.form
-                )
-            set_flash("Tampilan menu kasir berhasil diperbarui!", "success")
+            )
+            models.update_kasir_feature_opts(
+                "opt_cash_calc" in request.form,
+                "opt_rack_loc" in request.form,
+                "opt_discount" in request.form,
+                "opt_delivery" in request.form,
+                "opt_laundry_status" in request.form
+            )
+            set_flash("Tampilan menu & fitur kasir berhasil diperbarui!", "success")
         elif act == "reset_invoice":
             new_seri = (request.form.get("inv_series") or "A").strip().upper()
             start_num = max(1, int(request.form.get("inv_start_num") or 1))
@@ -462,13 +517,17 @@ def admin_panel():
             flash("Database berhasil di-reset ke kondisi awal (bersih)!", "success")
         return redirect(url_for("admin_panel"))
 
+    try:
+        database.init_db(); database.init_settings(); database.init_stock()
+    except Exception:
+        pass
     today = datetime.now().strftime("%Y-%m-%d")
     first_day = datetime.now().strftime("%Y-%m-01")
     start_date = request.args.get("start_date", first_day)
     end_date = request.args.get("end_date", today)
     rep = models.get_report_by_date_range(start_date, end_date)
     return render_template(
-        "admin.html", menus=models.get_kasir_menus(),
+        "admin.html", menus=models.get_kasir_menus(), feature_opts=models.get_kasir_feature_opts(),
         owner_wa=models.get_receipt_settings().get("owner_wa", ""), user=session["user"], start_date=start_date, end_date=end_date,
         summary=rep["summary"], report_txs=rep["txs"], expenses=rep["exps"],
         services=models.get_all_services(),
@@ -477,6 +536,12 @@ def admin_panel():
         customers_list=[dict(r) for r in models.get_customers_summary()],
         cust_txs=[dict(r) for r in database.get_connection().execute("SELECT t.customer_id AS cid, COALESCE(c.name, '') AS cname, substr(t.created_at,1,10) AS dt, COALESCE(t.total_amount,0) AS amt FROM transactions t LEFT JOIN customers c ON c.id = t.customer_id").fetchall()], stock_logs=models.get_stock_logs_by_date(start_date, end_date)
     )
+
+@app.errorhandler(500)
+def handle_500_error(e):
+    import traceback
+    tb = traceback.format_exc()
+    return f"<div style='font-family:sans-serif;padding:18px;background:#0f172a;color:#f8fafc;min-height:100vh'><h3 style='color:#f87171;margin-top:0'>⚠️ Terjadi Kesalahan Aplikasi</h3><pre style='background:#1e293b;padding:12px;border-radius:10px;font-size:11.5px;color:#fbbf24;white-space:pre-wrap'>{tb}</pre><a href='/' style='display:inline-block;margin-top:14px;padding:10px 16px;background:#2563eb;color:#fff;text-decoration:none;border-radius:10px;font-weight:bold'>⬅️ Kembali ke Kasir</a></div>", 500
 
 OPEN_URL_HANDLER = None
 PICK_FILE_HANDLER = None
