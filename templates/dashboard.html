@@ -608,8 +608,8 @@ window.addEventListener("pageshow",function(e){if(e.persisted){window.location.r
 </script><script>
 (function(){
   const items = Array.from(document.querySelectorAll(".tx-item"));
-  if (items.length <= 6) return;
-  const perPage = 6;
+  if (items.length <= 3) return;
+  const perPage = 3;
   let page = 1;
   const totalPages = Math.ceil(items.length / perPage);
   const nav = document.createElement("div");
