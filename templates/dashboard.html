@@ -603,28 +603,6 @@ const savedTab = sessionStorage.getItem("kasir_active_tab");
 let _fL=null;
 function konfirmasiLunasi(b){const f=b.closest("form");_fL=f;const m=f.querySelector("select[name=payment_method]");document.getElementById("klInv").textContent=f.dataset.inv;document.getElementById("klName").textContent=f.dataset.name;document.getElementById("klTotal").textContent=f.dataset.total;document.getElementById("klMethod").textContent=m?m.value:"CASH";document.getElementById("mLunasi").style.display="flex";}
 function tutupLunasi(){document.getElementById("mLunasi").style.display="none";_fL=null;}
-function prosesLunasi(){if(_fL){sessionStorage.setItem("kasir_reload_tab","open_pelunasan");_fL.submit();}}
-
-document.addEventListener("submit", function(ev) {
-  const f = ev.target;
-  if (!f || f.method.toLowerCase() !== "post") return;
-  const act = f.getAttribute("action") || "";
-  if (act === "/") sessionStorage.setItem("kasir_reload_tab", "open_transaksi");
-  else if (act.startsWith("/update/")) sessionStorage.setItem("kasir_reload_tab", "open_pelunasan");
-});
-
-
-(function(){
-  const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
-  const rt = sessionStorage.getItem("kasir_reload_tab");
-  if (rt || (nav && nav.type === "back_forward")) {
-    sessionStorage.removeItem("kasir_reload_tab");
-    const u = new URL(location.origin + "/");
-    if (rt) u.searchParams.set(rt, "1");
-    u.searchParams.set("_t", Date.now());
-    location.replace(u.toString());
-  }
-})();
-
-window.addEventListener("pageshow",function(e){const rt=sessionStorage.getItem("kasir_reload_tab");if(e.persisted||rt){sessionStorage.removeItem("kasir_reload_tab");const u=new URL(location.origin+"/");if(rt)u.searchParams.set(rt,"1");u.searchParams.set("_t",Date.now());location.replace(u.toString());}});
+function prosesLunasi(){if(_fL){sessionStorage.setItem("force_refresh_pelunasan","1");_fL.submit();}}
+window.addEventListener("pageshow",function(e){if(e.persisted){window.location.reload();}});
 </script></body></html>
