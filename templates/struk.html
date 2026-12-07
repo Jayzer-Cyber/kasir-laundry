@@ -28,7 +28,7 @@
   <button onclick="cetakRawBT()" class="btn btn-green" style="margin-bottom:8px">🖨️ Cetak Printer Bluetooth (RawBT)</button>
   <button onclick="salinStruk()" class="btn btn-outline" style="color:#fff;margin-bottom:8px">📋 Salin Teks Struk (Kirim WA)</button>
 <button onclick="kirimWA()" class="btn" style="background:#16a34a;color:#fff;margin-bottom:8px">💬 Kirim Langsung ke WhatsApp</button>
-  {% if from_pelunasan %}<button type="button" onclick="kembaliKePelunasan()" class="btn" style="background:#475569">⬅️ Kembali ke Pelunasan</button>{% else %}{% if from_pelunasan %}<button type="button" onclick="kembaliKeTab('open_pelunasan')" class="btn" style="background:#475569">⬅️ Kembali ke Pelunasan</button>{% elif from_transaksi %}<button type="button" onclick="kembaliKeTab('open_transaksi')" class="btn" style="background:#475569">⬅️ Kembali ke Transaksi Baru</button>{% else %}<a href="/" class="btn" style="background:#475569">⬅️ Kembali ke Kasir</a>{% endif %}{% endif %}
+  {% endif %}
 </div>
 <script>
 function _logoToEscPos(imgEl, maxW) {

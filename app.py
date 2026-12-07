@@ -90,6 +90,13 @@ def logout():
     session.pop("user", None)
     return redirect(url_for("login"))
 
+
+@app.after_request
+def add_no_cache(resp):
+    if request.endpoint == "dashboard":
+        resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return resp
+
 @app.route("/")
 def dashboard():
     if "user" not in session:
