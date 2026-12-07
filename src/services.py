@@ -36,11 +36,14 @@ def format_rupiah(amount):
 def format_tgl_indo(dt_str):
     if not dt_str:
         return "-"
-    try:
-        clean = str(dt_str).replace("T", " ")[:16]
-        return datetime.strptime(clean, "%Y-%m-%d %H:%M").strftime("%d/%m/%Y %H:%M")
-    except Exception:
-        return str(dt_str)[:16]
+    s = str(dt_str).strip().replace("T", " ")
+    for fmt, out in (("%Y-%m-%d %H:%M:%S", "%d/%m/%Y %H:%M"), ("%Y-%m-%d %H:%M", "%d/%m/%Y %H:%M"), ("%Y-%m-%d", "%d/%m/%Y")):
+        try:
+            limit = 19 if "S" in fmt else (16 if "H" in fmt else 10)
+            return datetime.strptime(s[:limit], fmt).strftime(out)
+        except Exception:
+            continue
+    return s[:16]
 
 def build_thermal_receipt(inv, name, srv, qty, unit, total, pay, kasir, pay_method="CASH", paid_at=None, phone="", pickup_date=None, items=None, receipt_note="", created_at=None):
     cfg = get_receipt_settings()
