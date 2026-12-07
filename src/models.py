@@ -244,6 +244,28 @@ def get_report_by_date_range(start_date, end_date):
         WHERE date(created_at) BETWEEN date(?) AND date(?)
     """, (start_date, end_date)).fetchone()[0]
 
+    cash_masuk = conn.execute("""
+        SELECT COALESCE(SUM(total_amount),0) FROM transactions
+        WHERE payment_status='LUNAS' AND COALESCE(payment_method,'CASH')='CASH'
+          AND date(COALESCE(paid_at, created_at)) BETWEEN date(?) AND date(?)
+    """, (start_date, end_date)).fetchone()[0]
+
+    non_cash_masuk = conn.execute("""
+        SELECT COALESCE(SUM(total_amount),0) FROM transactions
+        WHERE payment_status='LUNAS' AND COALESCE(payment_method,'CASH')!='CASH'
+          AND date(COALESCE(paid_at, created_at)) BETWEEN date(?) AND date(?)
+    """, (start_date, end_date)).fetchone()[0]
+
+    total_diskon = conn.execute("""
+        SELECT COALESCE(SUM(discount_amount),0) FROM transactions
+        WHERE date(created_at) BETWEEN date(?) AND date(?)
+    """, (start_date, end_date)).fetchone()[0]
+
+    total_ongkir = conn.execute("""
+        SELECT COALESCE(SUM(delivery_fee),0) FROM transactions
+        WHERE date(created_at) BETWEEN date(?) AND date(?)
+    """, (start_date, end_date)).fetchone()[0]
+
     conn.close()
     total_kas_masuk = omzet_tunai + omzet_pelunasan
     return {
@@ -253,6 +275,10 @@ def get_report_by_date_range(start_date, end_date):
             "omzet_kotor": omzet_kotor,
             "omzet_tunai": omzet_tunai,
             "omzet_pelunasan": omzet_pelunasan,
+            "cash_masuk": cash_masuk,
+            "non_cash_masuk": non_cash_masuk,
+            "total_diskon": total_diskon,
+            "total_ongkir": total_ongkir,
             "piutang": piu,
             "expense": exp,
             "net_profit": total_kas_masuk - exp
@@ -440,14 +466,14 @@ def search_transactions_kasir(keyword="", month_filter="", status_filter="", lim
     conn.close()
     return rows
 
-def create_multi_transaction(inv, cid, items, total, pay_status, laundry_status, pay_method="CASH", pickup_date=None, receipt_note=""):
+def create_multi_transaction(inv, cid, items, total, pay_status, laundry_status, pay_method="CASH", pickup_date=None, receipt_note="", discount_amount=0.0, delivery_fee=0.0, cash_received=0.0):
     conn = get_connection()
     paid_at = "datetime('now', 'localtime')" if pay_status == "LUNAS" else "NULL"
     first = items[0]
     total_qty = sum(float(i["qty"]) for i in items)
     conn.execute(
-        f"INSERT INTO transactions (invoice_code, customer_id, service_id, weight_or_qty, total_amount, payment_status, laundry_status, created_at, paid_at, payment_method, pickup_date, receipt_note) VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'), {paid_at}, ?, ?, ?)",
-        (inv, cid, first["sid"], total_qty, total, pay_status, laundry_status, pay_method, pickup_date, receipt_note)
+        f"INSERT INTO transactions (invoice_code, customer_id, service_id, weight_or_qty, total_amount, payment_status, laundry_status, created_at, paid_at, payment_method, pickup_date, receipt_note, discount_amount, delivery_fee, cash_received) VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'), {paid_at}, ?, ?, ?, ?, ?, ?)",
+        (inv, cid, first["sid"], total_qty, total, pay_status, laundry_status, pay_method, pickup_date, receipt_note, float(discount_amount or 0), float(delivery_fee or 0), float(cash_received or 0))
     )
     conn.execute("DELETE FROM transaction_items WHERE invoice_code = ?", (inv,))
     for it in items:
@@ -486,5 +512,35 @@ def update_kasir_menus(m1, m2, m3, m4, m5=True):
     conn = get_connection()
     for k, val in [("show_menu_1", m1), ("show_menu_2", m2), ("show_menu_3", m3), ("show_menu_4", m4), ("show_menu_5", m5)]:
         conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (k, "1" if val else "0"))
+    conn.commit()
+    conn.close()
+
+
+def get_kasir_feature_opts():
+    cfg = get_receipt_settings()
+    legacy = cfg.get("opt_discount_delivery", "0")
+    return {
+        "opt_cash_calc": cfg.get("opt_cash_calc", "0") == "1",
+        "opt_rack_loc": cfg.get("opt_rack_loc", "0") == "1",
+        "opt_discount": cfg.get("opt_discount", legacy) == "1",
+        "opt_delivery": cfg.get("opt_delivery", legacy) == "1",
+        "opt_laundry_status": cfg.get("opt_laundry_status", "0") == "1",
+    }
+
+def update_kasir_feature_opts(cash_calc, rack_loc, opt_disc, opt_deliv, opt_lstatus=False):
+    conn = get_connection()
+    conn.executemany("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", [
+        ("opt_cash_calc", "1" if cash_calc else "0"),
+        ("opt_rack_loc", "1" if rack_loc else "0"),
+        ("opt_discount", "1" if opt_disc else "0"),
+        ("opt_delivery", "1" if opt_deliv else "0"),
+        ("opt_laundry_status", "1" if opt_lstatus else "0"),
+    ])
+    conn.commit()
+    conn.close()
+
+def update_transaction_rack(inv, rack_loc):
+    conn = get_connection()
+    conn.execute("UPDATE transactions SET rack_location = ? WHERE invoice_code = ?", ((rack_loc or "").strip(), inv))
     conn.commit()
     conn.close()
