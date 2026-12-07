@@ -1289,7 +1289,7 @@ document.addEventListener("DOMContentLoaded", function() {
       info.textContent = "Hal " + page + " / " + totalPages + " (" + items.length + " " + unit + ")";
       btnP.disabled = (page <= 1);
       btnN.disabled = (page >= totalPages);
-      if (scroll) { const topEl = box.previousElementSibling || box; topEl.scrollIntoView({ behavior: "smooth", block: "start" }); }
+      if (scroll) { window.scrollTo({ top: 0, behavior: "smooth" }); }
     }
     btnP.onclick = () => { if (page > 1) { page--; render(true); } };
     btnN.onclick = () => { if (page < totalPages) { page++; render(true); } };
