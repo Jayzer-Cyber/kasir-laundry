@@ -3,15 +3,29 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Commit SHA atau branch (kosongkan untuk main terbaru)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.ref }}
+      - name: Clean Old Artifacts
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts --paginate -q '.artifacts[].id' | xargs -r -n1 -I{} gh api -X DELETE repos/${{ github.repository }}/actions/artifacts/{}
       - name: Get App Version
         id: ver
         run: |
@@ -34,10 +48,12 @@ jobs:
           cp PANDUAN_PENGGUNA_DAN_RAWBT.txt paket_lengkap/PANDUAN_PENGGUNA_DAN_RAWBT.txt
           cd paket_lengkap && zip -r ../LaundryPro-v${{ steps.ver.outputs.version }}-Paket-Lengkap.zip .
       - name: Upload Bundled ZIP Artifact
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: LaundryPro-v${{ steps.ver.outputs.version }}-Paket-Lengkap
           path: LaundryPro-v${{ steps.ver.outputs.version }}-Paket-Lengkap.zip
+          retention-days: 3
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
