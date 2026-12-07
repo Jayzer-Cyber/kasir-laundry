@@ -34,29 +34,39 @@ function toggleTheme(){
   const n = document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";
   document.documentElement.setAttribute("data-theme", n); localStorage.setItem("theme", n);
 }
+function bukaLinkUpdate(u){
+  fetch("/open_wa?url=" + encodeURIComponent(u))
+    .then(r => r.text())
+    .then(t => { if(t !== "OK") window.open(u, "_blank"); })
+    .catch(() => window.open(u, "_blank"));
+}
 function cekUpdate(){
-    fetch("/api/check-update").then(r=>r.json()).then(d=>{
-        if(d.update){
-            let box = document.getElementById("manual-update-box");
-            if(!box){
-                box = document.createElement("div");
-                box.id = "manual-update-box";
-                box.style.cssText = "margin-top:10px;text-align:center;";
-                document.querySelector("button[onclick='cekUpdate()']").insertAdjacentElement("afterend", box);
-            }
-            box.innerHTML = '<a href="'+d.url+'" target="_blank" rel="noopener" class="btn" style="display:block;background:#16a34a;color:#fff;text-decoration:none;font-size:13px;">⬇️ Unduh APK v'+d.version+' di Browser</a>';
-            if(confirm("Versi baru v"+d.version+" tersedia! Buka browser untuk mengunduh?")){
-                const a = document.createElement("a");
-                a.href = d.url;
-                a.target = "_blank";
-                a.rel = "noopener";
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-            }
-        } else {
-            alert("Aplikasi sudah versi terbaru (v"+d.version+")");
-        }
+  const btn = document.querySelector("button[onclick='cekUpdate()']");
+  if(btn){ btn.disabled = true; btn.innerHTML = "⏳ Memeriksa pembaruan..."; }
+  fetch("/api/check-update")
+    .then(r => r.json())
+    .then(d => {
+      if(btn){ btn.disabled = false; btn.innerHTML = "🔄 Cek Update Aplikasi"; }
+      let box = document.getElementById("manual-update-box");
+      if(!box){
+        box = document.createElement("div");
+        box.id = "manual-update-box";
+        box.style.cssText = "margin-top:12px;text-align:center;";
+        if(btn) btn.insertAdjacentElement("afterend", box);
+      }
+      const ver = String(d.version || "").replace(/^v+/i, "");
+      if(d.update){
+        box.innerHTML = "<div style='background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.45);border-radius:12px;padding:12px;font-size:12.5px'><div style='font-weight:800;color:#10b981;margin-bottom:6px'>🎉 Versi Baru v" + ver + " Tersedia!</div><button type='button' id='btnUnduhUpd' class='btn' style='background:#16a34a;color:#fff;font-size:13px;padding:10px 12px'>⬇️ Unduh APK v" + ver + " di Browser</button></div>";
+        const uBtn = document.getElementById("btnUnduhUpd");
+        if(uBtn) uBtn.onclick = () => bukaLinkUpdate(d.url);
+        bukaLinkUpdate(d.url);
+      } else {
+        box.innerHTML = "<div style='background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.35);border-radius:12px;padding:10px;font-size:12.5px;color:#3b82f6;font-weight:700'>✅ Aplikasi sudah versi terbaru (v" + ver + ")</div>";
+      }
+    })
+    .catch(() => {
+      if(btn){ btn.disabled = false; btn.innerHTML = "🔄 Cek Update Aplikasi"; }
+      alert("Gagal memeriksa update. Pastikan koneksi internet aktif.");
     });
 }
 </script></body></html>
