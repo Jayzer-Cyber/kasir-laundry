@@ -605,4 +605,27 @@ function konfirmasiLunasi(b){const f=b.closest("form");_fL=f;const m=f.querySele
 function tutupLunasi(){document.getElementById("mLunasi").style.display="none";_fL=null;}
 function prosesLunasi(){if(_fL){sessionStorage.setItem("force_refresh_pelunasan","1");_fL.submit();}}
 window.addEventListener("pageshow",function(e){if(e.persisted){window.location.reload();}});
-</script></body></html>
+</script><script>
+(function(){
+  const items = Array.from(document.querySelectorAll(".tx-item"));
+  if (items.length <= 6) return;
+  const perPage = 6;
+  let page = 1;
+  const totalPages = Math.ceil(items.length / perPage);
+  const nav = document.createElement("div");
+  nav.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border,#334155)";
+  nav.innerHTML = `<button type="button" id="txPrev" class="btn btn-sm btn-outline" style="width:auto;margin:0;padding:6px 12px">⬅️ Prev</button><span id="txPageInfo" style="font-size:12px;color:var(--muted,#94a3b8);font-weight:600"></span><button type="button" id="txNext" class="btn btn-sm btn-outline" style="width:auto;margin:0;padding:6px 12px">Next ➡️</button>`;
+  items[items.length - 1].after(nav);
+  function render() {
+    const start = (page - 1) * perPage;
+    items.forEach((el, i) => { el.style.display = (i >= start && i < start + perPage) ? "" : "none"; });
+    document.getElementById("txPageInfo").textContent = "Hal " + page + " / " + totalPages + " (" + items.length + " nota)";
+    document.getElementById("txPrev").disabled = (page <= 1);
+    document.getElementById("txNext").disabled = (page >= totalPages);
+  }
+  document.getElementById("txPrev").onclick = () => { if (page > 1) { page--; render(); } };
+  document.getElementById("txNext").onclick = () => { if (page < totalPages) { page++; render(); } };
+  render();
+})();
+</script>
+</body></html>
