@@ -608,8 +608,8 @@ window.addEventListener("pageshow",function(e){if(e.persisted){window.location.r
 </script><script>
 (function(){
   const items = Array.from(document.querySelectorAll(".tx-item"));
-  if (items.length <= 3) return;
-  const perPage = 3;
+  if (items.length <= 10) return;
+  const perPage = 10;
   let page = 1;
   const totalPages = Math.ceil(items.length / perPage);
   const nav = document.createElement("div");
@@ -623,8 +623,9 @@ window.addEventListener("pageshow",function(e){if(e.persisted){window.location.r
     document.getElementById("txPrev").disabled = (page <= 1);
     document.getElementById("txNext").disabled = (page >= totalPages);
   }
-  document.getElementById("txPrev").onclick = () => { if (page > 1) { page--; render(); } };
-  document.getElementById("txNext").onclick = () => { if (page < totalPages) { page++; render(); } };
+  function goTop(){ const card = items[0] && items[0].closest(".card"); if (card) card.scrollIntoView({behavior:"smooth", block:"start"}); else window.scrollTo({top:0, behavior:"smooth"}); }
+  document.getElementById("txPrev").onclick = () => { if (page > 1) { page--; render(); goTop(); } };
+  document.getElementById("txNext").onclick = () => { if (page < totalPages) { page++; render(); goTop(); } };
   render();
 })();
 </script>
