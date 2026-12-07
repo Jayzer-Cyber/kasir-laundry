@@ -434,7 +434,7 @@ def search_transactions_kasir(keyword="", month_filter="", status_filter="", lim
     if status_filter.strip():
         sql += " AND t.payment_status = ?"
         params.append(status_filter.strip())
-    sql += " ORDER BY CASE WHEN t.payment_status != 'LUNAS' THEN 0 ELSE 1 END, t.id DESC LIMIT ?"
+    sql += " ORDER BY t.id DESC LIMIT ?"
     params.append(limit)
     rows = conn.execute(sql, params).fetchall()
     conn.close()
