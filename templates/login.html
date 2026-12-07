@@ -35,6 +35,10 @@ function toggleTheme(){
   document.documentElement.setAttribute("data-theme", n); localStorage.setItem("theme", n);
 }
 function bukaLinkUpdate(u){
+  const uBtn = document.getElementById("btnUnduhUpd");
+  const oldHtml = uBtn ? uBtn.innerHTML : "";
+  if(uBtn){ uBtn.disabled = true; uBtn.innerHTML = "⏳ Membuka browser unduhan..."; }
+  setTimeout(() => { if(uBtn && oldHtml){ uBtn.disabled = false; uBtn.innerHTML = oldHtml; } }, 4500);
   fetch("/open_wa?url=" + encodeURIComponent(u))
     .then(r => r.text())
     .then(t => { if(t !== "OK") window.open(u, "_blank"); })
