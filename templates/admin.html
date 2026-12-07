@@ -1273,12 +1273,8 @@ document.addEventListener("DOMContentLoaded", function() {
 
 <script>
 document.addEventListener("DOMContentLoaded", function() {
-  function setupLapPag(prefix, isTable, unit) {
-    const hdr = Array.from(document.querySelectorAll("div")).find(d => d.children.length === 0 && d.textContent.trim().startsWith(prefix));
-    if (!hdr || !hdr.nextElementSibling) return;
-    const box = hdr.nextElementSibling;
-    const items = isTable ? Array.from(box.querySelectorAll("tbody > tr")) : Array.from(box.querySelectorAll(":scope > div"));
-    if (items.length <= 10) return;
+  function initPag(box, items, unit) {
+    if (!box || items.length <= 10) return;
     const perPage = 10;
     let page = 1;
     const totalPages = Math.ceil(items.length / perPage);
@@ -1293,16 +1289,27 @@ document.addEventListener("DOMContentLoaded", function() {
       info.textContent = "Hal " + page + " / " + totalPages + " (" + items.length + " " + unit + ")";
       btnP.disabled = (page <= 1);
       btnN.disabled = (page >= totalPages);
-      if (scroll) hdr.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (scroll) { const topEl = box.previousElementSibling || box; topEl.scrollIntoView({ behavior: "smooth", block: "start" }); }
     }
     btnP.onclick = () => { if (page > 1) { page--; render(true); } };
     btnN.onclick = () => { if (page < totalPages) { page++; render(true); } };
     render(false);
   }
-  setupLapPag("Detail Transaksi (", false, "nota");
-  setupLapPag("Detail Pengeluaran (", true, "item");
-  setupLapPag("Riwayat Log Stok Galon & Gas (", true, "catatan");
+  const txForm = document.querySelector("form[action='/admin/tx/edit']");
+  if (txForm && txForm.parentElement && txForm.parentElement.parentElement) {
+    const txBox = txForm.parentElement.parentElement;
+    initPag(txBox, Array.from(txBox.querySelectorAll(":scope > div")), "nota");
+  }
+  const expForm = document.querySelector("form[action='/admin/expense/edit']");
+  if (expForm && expForm.closest("table")) {
+    const tbl = expForm.closest("table");
+    initPag(tbl.parentElement || tbl, Array.from(tbl.querySelectorAll("tbody > tr")), "item");
+  }
+  const stkForm = document.querySelector("form[action='/admin/stock/edit']");
+  if (stkForm && stkForm.closest("table")) {
+    const tbl = stkForm.closest("table");
+    initPag(tbl.parentElement || tbl, Array.from(tbl.querySelectorAll("tbody > tr")), "catatan");
+  }
 });
 </script>
-
 </body></html>
