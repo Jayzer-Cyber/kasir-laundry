@@ -10,3 +10,4 @@ _preview_*.html
 
 *.db-shm
 *.db-wal
+patch_*.py
