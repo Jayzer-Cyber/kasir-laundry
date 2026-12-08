@@ -927,21 +927,21 @@ const savedTab = sessionStorage.getItem("kasir_active_tab");
             <span style="font-size:14px;font-weight:800;color:#10b981">🧮 Kalkulator Pembayaran Tunai</span>
             <button type="button" onclick="tutupPosCalc()" style="border:none;background:rgba(148,163,184,0.16);color:var(--text,#f8fafc);width:30px;height:30px;border-radius:50%;font-weight:700;cursor:pointer">✕</button>
           </div>
-          <div style="background:rgba(15,23,42,0.55);border:1px solid var(--border,#334155);border-radius:14px;padding:12px;margin-bottom:10px">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--muted,#94a3b8);margin-bottom:4px">
+          <div style="background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:12px 14px;margin-bottom:10px;box-shadow:inset 0 2px 6px rgba(0,0,0,0.35)">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#cbd5e1;margin-bottom:4px">
               <span>Total Tagihan</span>
-              <b id="posModalTotal" style="font-size:15px;color:var(--text,#f8fafc)">Rp 0</b>
+              <b id="posModalTotal" style="font-size:15px;color:#ffffff">Rp 0</b>
             </div>
-            <div style="margin:6px 0;padding:6px 0;border-top:1px dashed rgba(148,163,184,0.25);border-bottom:1px dashed rgba(148,163,184,0.25)">
+            <div style="margin:6px 0;padding:6px 0;border-top:1px dashed rgba(148,163,184,0.3);border-bottom:1px dashed rgba(148,163,184,0.3)">
               <div id="posModalExpr" style="display:none;text-align:right;font-size:11.5px;font-weight:700;color:#fbbf24;margin-bottom:2px"></div>
               <div style="display:flex;justify-content:space-between;align-items:baseline">
-                <span style="font-size:12px;color:var(--muted,#94a3b8)">Uang Diterima</span>
+                <span style="font-size:12px;color:#cbd5e1">Uang Diterima</span>
                 <span id="posModalRcv" style="font-size:26px;font-weight:900;color:#38bdf8">Rp 0</span>
               </div>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
-              <span style="font-size:13px;font-weight:700">Kembalian</span>
-              <b id="posModalChange" style="font-size:19px;font-weight:900;color:#10b981">Rp 0</b>
+              <span style="font-size:13px;font-weight:700;color:#e2e8f0">Kembalian</span>
+              <b id="posModalChange" style="font-size:19px;font-weight:900;color:#34d399">Rp 0</b>
             </div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:8px">
