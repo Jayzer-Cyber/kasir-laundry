@@ -8,12 +8,43 @@ DB_PATH = os.path.join(DB_DIR, "laundry.db")
 def hash_pw(pw):
     return hashlib.sha256(pw.encode()).hexdigest()
 
+_MIGRATED_PATHS = set()
+
+def ensure_schema(conn):
+    cur = conn.cursor()
+    for tbl, col_def in [
+        ("transactions", "paid_at DATETIME"),
+        ("transactions", "payment_method TEXT DEFAULT 'CASH'"),
+        ("transactions", "pickup_date TEXT"),
+        ("transactions", "receipt_note TEXT DEFAULT ''"),
+        ("transactions", "discount_amount REAL DEFAULT 0"),
+        ("transactions", "delivery_fee REAL DEFAULT 0"),
+        ("transactions", "cash_received REAL DEFAULT 0"),
+        ("transactions", "rack_location TEXT DEFAULT ''"),
+        ("transactions", "qris_ref TEXT DEFAULT ''"),
+        ("transaction_items", "note TEXT DEFAULT ''"),
+        ("expenses", "recorded_by TEXT DEFAULT 'admin'"),
+        ("services", "stock REAL DEFAULT 0"),
+    ]:
+        try:
+            cur.execute(f"ALTER TABLE {tbl} ADD COLUMN {col_def}")
+        except sqlite3.OperationalError:
+            pass
+    conn.commit()
+
 def get_connection():
     os.makedirs(DB_DIR, exist_ok=True)
     conn = sqlite3.connect(DB_PATH, timeout=30.0)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA busy_timeout=30000")
     conn.row_factory = sqlite3.Row
+    abs_p = os.path.abspath(DB_PATH)
+    if abs_p not in _MIGRATED_PATHS:
+        try:
+            ensure_schema(conn)
+            _MIGRATED_PATHS.add(abs_p)
+        except Exception:
+            pass
     return conn
 
 def safe_add_column(cur, table, col_def):
