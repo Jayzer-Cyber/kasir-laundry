@@ -45,7 +45,7 @@ def format_tgl_indo(dt_str):
             continue
     return s[:16]
 
-def build_thermal_receipt(inv, name, srv, qty, unit, total, pay, kasir, pay_method="CASH", paid_at=None, phone="", pickup_date=None, items=None, receipt_note="", created_at=None):
+def build_thermal_receipt(inv, name, srv, qty, unit, total, pay, kasir, pay_method="CASH", paid_at=None, phone="", pickup_date=None, items=None, receipt_note="", created_at=None, discount_amount=0.0, delivery_fee=0.0, cash_received=0.0):
     cfg = get_receipt_settings()
     try:
         w = int(cfg.get("paper_width", 32))
@@ -108,10 +108,23 @@ def build_thermal_receipt(inv, name, srv, qty, unit, total, pay, kasir, pay_meth
         for _ in range(int(note_flag)):
             top_lines.append("")
 
-    top_lines.extend([
-        dash,
-        baris_total,
-    ])
+    extra_lines = [dash]
+    disc_v = float(discount_amount or 0)
+    deliv_v = float(delivery_fee or 0)
+    if disc_v > 0:
+        ld, vd = "Diskon", "-" + format_rupiah(disc_v)
+        extra_lines.append(f"{ld}{' ' * max(1, w - len(ld) - len(vd))}{vd}"[:w])
+    if deliv_v > 0:
+        lo, vo = "Ongkir", format_rupiah(deliv_v)
+        extra_lines.append(f"{lo}{' ' * max(1, w - len(lo) - len(vo))}{vo}"[:w])
+    extra_lines.append(baris_total)
+    cash_v = float(cash_received or 0)
+    if pay == "LUNAS" and (pay_method or "CASH") == "CASH" and cash_v > 0:
+        lt, vt = "Tunai", format_rupiah(cash_v)
+        lk, vk = "Kembali", format_rupiah(max(0, cash_v - float(total)))
+        extra_lines.append(f"{lt}{' ' * max(1, w - len(lt) - len(vt))}{vt}"[:w])
+        extra_lines.append(f"{lk}{' ' * max(1, w - len(lk) - len(vk))}{vk}"[:w])
+    top_lines.extend(extra_lines)
 
     top_lines.append(f"Dicetak: {tgl_cetak}"[:w])
     if is_lunas:

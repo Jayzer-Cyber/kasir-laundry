@@ -116,14 +116,14 @@ def get_transaction_by_invoice(inv):
     conn.close()
     return row
 
-def update_transaction_status(inv, laundry_status=None, payment_status=None, pay_method=None):
+def update_transaction_status(inv, laundry_status=None, payment_status=None, pay_method=None, qris_ref=''):
     conn = get_connection()
     if laundry_status:
         conn.execute("UPDATE transactions SET laundry_status = ? WHERE invoice_code = ?", (laundry_status, inv))
     if payment_status:
         if payment_status == "LUNAS":
             pm = pay_method or "CASH"
-            conn.execute("UPDATE transactions SET payment_status = 'LUNAS', payment_method = ?, paid_at = COALESCE(paid_at, datetime('now', 'localtime')) WHERE invoice_code = ?", (pm, inv))
+            conn.execute("UPDATE transactions SET payment_status = 'LUNAS', payment_method = ?, qris_ref = COALESCE(NULLIF(?, ''), qris_ref), paid_at = COALESCE(paid_at, datetime('now', 'localtime')) WHERE invoice_code = ?", (pm, (qris_ref or '').strip() if pm=='QRIS' else '', inv))
         else:
             conn.execute("UPDATE transactions SET payment_status = ? WHERE invoice_code = ?", (payment_status, inv))
     conn.commit()
@@ -291,7 +291,7 @@ def get_report_by_date_range(start_date, end_date):
         }
     }
 
-def edit_transaction_admin(inv, new_qty, new_pay_status, admin_user="admin", item_updates=None):
+def edit_transaction_admin(inv, new_qty, new_pay_status, admin_user="admin", item_updates=None, laundry_status=None):
     if item_updates:
         conn = get_connection()
         cur = conn.cursor()
@@ -312,6 +312,8 @@ def edit_transaction_admin(inv, new_qty, new_pay_status, admin_user="admin", ite
                 sum_qty += n_q
             paid_sql = ", paid_at = COALESCE(paid_at, datetime('now', 'localtime'))" if new_pay_status == "LUNAS" else ", paid_at = NULL"
             cur.execute(f"UPDATE transactions SET weight_or_qty = ?, total_amount = ?, payment_status = ?{paid_sql} WHERE invoice_code = ?", (sum_qty, new_total, new_pay_status, inv))
+            if laundry_status in ("ANTREAN", "PROSES", "SIAP_DIAMBIL", "SUDAH_DIAMBIL"):
+                cur.execute("UPDATE transactions SET laundry_status = ? WHERE invoice_code = ?", (laundry_status, inv))
             conn.commit()
         conn.close()
         return
@@ -349,6 +351,8 @@ def edit_transaction_admin(inv, new_qty, new_pay_status, admin_user="admin", ite
         paid_sql = ", paid_at = COALESCE(paid_at, datetime('now', 'localtime'))" if new_pay_status == "LUNAS" else ", paid_at = NULL"
         cur.execute(f"UPDATE transactions SET weight_or_qty = ?, total_amount = ?, payment_status = ?{paid_sql} WHERE invoice_code = ?",
                     (new_qty, new_total, new_pay_status, inv))
+        if laundry_status in ("ANTREAN", "PROSES", "SIAP_DIAMBIL", "SUDAH_DIAMBIL"):
+            cur.execute("UPDATE transactions SET laundry_status = ? WHERE invoice_code = ?", (laundry_status, inv))
         conn.commit()
     conn.close()
 
@@ -472,14 +476,14 @@ def search_transactions_kasir(keyword="", month_filter="", status_filter="", lim
     conn.close()
     return rows
 
-def create_multi_transaction(inv, cid, items, total, pay_status, laundry_status, pay_method="CASH", pickup_date=None, receipt_note="", discount_amount=0.0, delivery_fee=0.0, cash_received=0.0):
+def create_multi_transaction(inv, cid, items, total, pay_status, laundry_status, pay_method="CASH", pickup_date=None, receipt_note="", discount_amount=0.0, delivery_fee=0.0, cash_received=0.0, qris_ref=''):
     conn = get_connection()
     paid_at = "datetime('now', 'localtime')" if pay_status == "LUNAS" else "NULL"
     first = items[0]
     total_qty = sum(float(i["qty"]) for i in items)
     conn.execute(
-        f"INSERT INTO transactions (invoice_code, customer_id, service_id, weight_or_qty, total_amount, payment_status, laundry_status, created_at, paid_at, payment_method, pickup_date, receipt_note, discount_amount, delivery_fee, cash_received) VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'), {paid_at}, ?, ?, ?, ?, ?, ?)",
-        (inv, cid, first["sid"], total_qty, total, pay_status, laundry_status, pay_method, pickup_date, receipt_note, float(discount_amount or 0), float(delivery_fee or 0), float(cash_received or 0))
+        f"INSERT INTO transactions (invoice_code, customer_id, service_id, weight_or_qty, total_amount, payment_status, laundry_status, created_at, paid_at, payment_method, pickup_date, receipt_note, discount_amount, delivery_fee, cash_received, qris_ref) VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'), {paid_at}, ?, ?, ?, ?, ?, ?, ?)",
+        (inv, cid, first["sid"], total_qty, total, pay_status, laundry_status, pay_method, pickup_date, receipt_note, float(discount_amount or 0), float(delivery_fee or 0), float(cash_received or 0), (qris_ref or '').strip() if (pay_status=='LUNAS' and pay_method=='QRIS') else '')
     )
     conn.execute("DELETE FROM transaction_items WHERE invoice_code = ?", (inv,))
     for it in items:
@@ -531,9 +535,12 @@ def get_kasir_feature_opts():
         "opt_discount": cfg.get("opt_discount", legacy) == "1",
         "opt_delivery": cfg.get("opt_delivery", legacy) == "1",
         "opt_laundry_status": cfg.get("opt_laundry_status", "0") == "1",
+        "qris_verify_mode": cfg.get("qris_verify_mode", "off"),
+        "opt_qris_warn": cfg.get("qris_verify_mode", "off") in ("warn_only", "warn_and_ref"),
+        "opt_qris_ref": cfg.get("qris_verify_mode", "off") == "warn_and_ref",
     }
 
-def update_kasir_feature_opts(cash_calc, rack_loc, opt_disc, opt_deliv, opt_lstatus=False):
+def update_kasir_feature_opts(cash_calc, rack_loc, opt_disc, opt_deliv, opt_lstatus=False, qris_verify_mode="off"):
     conn = get_connection()
     conn.executemany("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", [
         ("opt_cash_calc", "1" if cash_calc else "0"),
@@ -541,6 +548,7 @@ def update_kasir_feature_opts(cash_calc, rack_loc, opt_disc, opt_deliv, opt_lsta
         ("opt_discount", "1" if opt_disc else "0"),
         ("opt_delivery", "1" if opt_deliv else "0"),
         ("opt_laundry_status", "1" if opt_lstatus else "0"),
+        ("qris_verify_mode", qris_verify_mode if qris_verify_mode in ("off","warn_only","warn_and_ref") else "off"),
     ])
     conn.commit()
     conn.close()

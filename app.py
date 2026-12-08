@@ -163,10 +163,11 @@ def tambah_transaksi():
     disc_amt = max(0.0, float(request.form.get("discount_amount") or 0))
     deliv_fee = max(0.0, float(request.form.get("delivery_fee") or 0))
     cash_rcv = max(0.0, float(request.form.get("cash_received") or 0))
+    qris_ref = (request.form.get("qris_ref") or "").strip()[:12]
     final_total = max(0.0, total - disc_amt + deliv_fee)
     cid = models.get_or_create_customer(name, phone)
     inv = services.generate_invoice_code()
-    models.create_multi_transaction(inv, cid, items, final_total, pay, "SELESAI" if all_retail else "ANTREAN", pm, pickup, receipt_note, disc_amt, deliv_fee, cash_rcv)
+    models.create_multi_transaction(inv, cid, items, final_total, pay, "SELESAI" if all_retail else "ANTREAN", pm, pickup, receipt_note, disc_amt, deliv_fee, cash_rcv, qris_ref)
 
     for it in items:
         if it["is_retail"]:
@@ -192,7 +193,8 @@ def toggle_kasir_menu():
         request.form.get("opt_rack_loc") == "1",
         request.form.get("opt_discount") == "1",
         request.form.get("opt_delivery") == "1",
-        request.form.get("opt_laundry_status") == "1"
+        request.form.get("opt_laundry_status") == "1",
+        ("warn_and_ref" if request.form.get("opt_qris_ref") == "1" else ("warn_only" if request.form.get("opt_qris_warn") == "1" else "off"))
     )
     return jsonify({"ok": True})
 
@@ -204,13 +206,25 @@ def update_laundry_status(inv):
     st = (request.form.get("laundry_status") or "").strip().upper()
     if st not in ("ANTREAN", "PROSES", "SIAP_DIAMBIL", "SUDAH_DIAMBIL", "SELESAI"):
         return jsonify({"ok": False}), 400
+    tx = models.get_transaction_by_invoice(inv)
+    if not tx:
+        return jsonify({"ok": False}), 404
+    rank = {"ANTREAN": 1, "PROSES": 2, "SIAP_DIAMBIL": 3, "SELESAI": 3, "SUDAH_DIAMBIL": 4}
+    cur_st = (tx["laundry_status"] or "ANTREAN").upper()
+    if rank.get(st, 1) < rank.get(cur_st, 1):
+        return jsonify({"ok": False, "msg": "Status cucian tidak dapat dimundurkan dari kasir!"}), 400
     models.update_transaction_status(inv, laundry_status=st)
-    return jsonify({"ok": True, "status": st})
+    if st == "SUDAH_DIAMBIL":
+        models.update_transaction_rack(inv, "")
+    return jsonify({"ok": True, "status": st, "rack_cleared": (st == "SUDAH_DIAMBIL")})
 
 @app.route("/update_rack/<inv>", methods=["POST"])
 def update_rack(inv):
     if "user" not in session:
         return jsonify({"ok": False}), 401
+    tx = models.get_transaction_by_invoice(inv)
+    if tx and (tx["laundry_status"] or "").upper() == "SUDAH_DIAMBIL":
+        return jsonify({"ok": False, "msg": "Cucian sudah diambil, lokasi rak terkunci!"}), 400
     rack = (request.form.get("rack_location") or "").strip()
     models.update_transaction_rack(inv, rack)
     return jsonify({"ok": True, "rack": rack})
@@ -220,7 +234,7 @@ def update_tx(inv):
     if "user" not in session: return redirect(url_for("login"))
     ls = request.form.get("laundry_status") or None
     ps = request.form.get("payment_status") or None
-    models.update_transaction_status(inv, ls, ps, request.form.get("payment_method", "CASH"))
+    models.update_transaction_status(inv, ls, ps, request.form.get("payment_method", "CASH"), request.form.get("qris_ref", ""))
     if ps == "LUNAS":
         return redirect(url_for("struk", inv=inv, from_transaksi="1"))
     flash(f"Nota {inv} diperbarui!", "success")
@@ -268,6 +282,52 @@ def kelola_stok():
         flash("Pemakaian operasional dicatat!", "success")
     return redirect(url_for("dashboard"))
 
+@app.route("/admin/kontrol-cucian")
+def admin_kontrol_cucian():
+    if "user" not in session or session["user"]["role"] != "ADMIN":
+        return jsonify({"ok": False}), 401
+    today = datetime.now().strftime("%Y-%m-%d")
+    first_day = datetime.now().strftime("%Y-%m-01")
+    sd = (request.args.get("start_date") or first_day).strip()
+    ed = (request.args.get("end_date") or today).strip()
+    conn = database.get_connection()
+    rows = conn.execute("""
+        SELECT t.invoice_code, t.created_at, t.total_amount, t.payment_status,
+               COALESCE(t.payment_method, 'CASH') AS payment_method,
+               COALESCE(t.laundry_status, 'ANTREAN') AS laundry_status,
+               COALESCE(t.rack_location, '') AS rack_location,
+               c.name AS customer_name, COALESCE(c.phone, '') AS customer_phone,
+               s.name AS service_name, t.weight_or_qty, s.unit
+        FROM transactions t
+        JOIN customers c ON t.customer_id = c.id
+        JOIN services s ON t.service_id = s.id
+        WHERE date(t.created_at) BETWEEN date(?) AND date(?)
+        ORDER BY t.id DESC
+    """, (sd, ed)).fetchall()
+    conn.close()
+    items = []
+    for r in rows:
+        d = dict(r)
+        st = (d["laundry_status"] or "ANTREAN").upper()
+        if st == "SELESAI":
+            st = "SIAP_DIAMBIL"
+        d["laundry_status"] = st
+        d["total_fmt"] = services.format_rupiah(d["total_amount"])
+        items.append(d)
+    return jsonify({"ok": True, "start_date": sd, "end_date": ed, "items": items})
+
+@app.route("/admin/update_laundry_status/<inv>", methods=["POST"])
+def admin_update_laundry_status(inv):
+    if "user" not in session or session["user"]["role"] != "ADMIN":
+        return jsonify({"ok": False}), 401
+    st = (request.form.get("laundry_status") or "").strip().upper()
+    if st not in ("ANTREAN", "PROSES", "SIAP_DIAMBIL", "SUDAH_DIAMBIL"):
+        return jsonify({"ok": False}), 400
+    models.update_transaction_status(inv, laundry_status=st)
+    if st == "SUDAH_DIAMBIL":
+        models.update_transaction_rack(inv, "")
+    return jsonify({"ok": True, "status": st})
+
 @app.route("/admin/tx/edit", methods=["POST"])
 def admin_edit_tx():
     if "user" not in session or session["user"]["role"] != "ADMIN": return redirect(url_for("dashboard"))
@@ -283,7 +343,7 @@ def admin_edit_tx():
     except ValueError:
         flash("Format jumlah/berat tidak valid!", "danger")
         return redirect(url_for("admin_panel"))
-    models.edit_transaction_admin(inv, qty_val, request.form["payment_status"], session["user"]["username"], item_updates=item_updates or None)
+    models.edit_transaction_admin(inv, qty_val, request.form["payment_status"], session["user"]["username"], item_updates=item_updates or None, laundry_status=request.form.get("laundry_status"))
     flash(f"Invoice {inv} berhasil diperbarui!", "success")
     return redirect(url_for("admin_panel"))
 
@@ -415,7 +475,8 @@ def admin_panel():
                 "opt_rack_loc" in request.form,
                 "opt_discount" in request.form,
                 "opt_delivery" in request.form,
-                "opt_laundry_status" in request.form
+                "opt_laundry_status" in request.form,
+                ("warn_and_ref" if request.form.get("opt_qris_ref") == "1" else ("warn_only" if request.form.get("opt_qris_warn") == "1" else "off"))
             )
             set_flash("Tampilan menu & fitur kasir berhasil diperbarui!", "success")
         elif act == "reset_invoice":

@@ -21,6 +21,7 @@
   <div class="card">
     <h3 style="display:flex;align-items:center;gap:8px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--border,#334155)">🧺 Transaksi Baru</h3>
     <form id="formTransaksiBaru" method="post" action="/transaksi" onsubmit="return handleTxSubmit(event)">
+      <input type="hidden" id="inpQrisRef" name="qris_ref" value="">
       <div class="row" style="position:relative">
         <div style="flex:1;position:relative">
           <input id="custName" name="name" oninput="filterPelanggan('name')" onfocus="filterPelanggan('name')" placeholder="Nama Pelanggan (kosong = Umum)" autocomplete="off" style="width:100%">
@@ -40,20 +41,9 @@
         <input type="date" name="pickup_date" value="{{(default_pickup or '')[:10]}}">
         {% endif %}
 
-      <div id="customConfirmModal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:10050;align-items:center;justify-content:center;padding:16px;animation:fadeInModal .18s ease">
-        <div style="background:var(--card,#1e293b);color:var(--text,#f8fafc);border:1px solid rgba(148,163,184,0.25);border-radius:24px;padding:22px 20px 18px;width:100%;max-width:380px;box-shadow:0 24px 60px rgba(0,0,0,0.65);text-align:center;position:relative">
-          <div id="ccmIconWrap" style="width:58px;height:58px;border-radius:18px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:28px;background:linear-gradient(135deg,rgba(16,185,129,0.22),rgba(5,150,105,0.12));border:1px solid rgba(16,185,129,0.4)">🧾</div>
-          <div id="ccmTitle" style="font-size:17px;font-weight:900;margin-bottom:4px">Konfirmasi Transaksi</div>
-          <div id="ccmSubtitle" style="font-size:12.5px;color:var(--muted,#94a3b8);margin-bottom:14px">Pastikan rincian pembayaran berikut sudah sesuai</div>
-          <div id="ccmBody" style="background:rgba(15,23,42,0.6);border:1px solid rgba(148,163,184,0.18);border-radius:16px;padding:12px 14px;margin-bottom:16px;text-align:left;font-size:13px"></div>
-          <div id="ccmBtnRow" style="display:grid;grid-template-columns:1fr 1.35fr;gap:10px">
-            <button type="button" id="ccmCancelBtn" onclick="closeCustomConfirm(false)" style="padding:12px 10px;border-radius:14px;border:1px solid rgba(148,163,184,0.28);background:rgba(148,163,184,0.12);color:var(--text,#f8fafc);font-size:13.5px;font-weight:700;cursor:pointer">Batal</button>
-            <button type="button" id="ccmOkBtn" onclick="closeCustomConfirm(true)" style="padding:12px 12px;border-radius:14px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(16,185,129,0.35)">✅ Simpan & Cetak</button>
-          </div>
-        </div>
-      </div>
-      <style>@keyframes fadeInModal{from{opacity:0;transform:scale(0.96)}to{opacity:1;transform:scale(1)}}</style>
       {% endif %}
+
+      
 
       <div id="itemList">
         <div class="item-row" style="border:1px dashed var(--border);padding:8px;border-radius:10px;margin-bottom:8px">
@@ -232,44 +222,57 @@
       </div>
     </form>
     {% for t in txs %}
-    <div class="tx-item">
-      <div>
-        <div style="font-size:13px"><b>{{t.invoice_code}}</b> • {{t.customer_name}}
-          <span class="badge {{'badge-lunas' if t.payment_status=='LUNAS' else 'badge-pending'}}">{{t.payment_status}}{% if t.payment_status=='LUNAS' %} ({{t.payment_method or 'CASH'}}){% endif %}</span>
+    {% set lst = t.laundry_status or 'ANTREAN' %}
+    {% set st_rank = 4 if lst=='SUDAH_DIAMBIL' else (3 if lst in ('SIAP_DIAMBIL','SELESAI') else (2 if lst=='PROSES' else 1)) %}
+    <div class="tx-item" style="display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+        <div style="text-align:left;flex:1;min-width:0">
+          <div style="font-size:13px;line-height:1.35"><b>{{t.invoice_code}}</b> • <b>{{t.customer_name}}</b></div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px">{{t.created_at[:10]}} • {{t.service_name}} ({{t.weight_or_qty}} {{t.unit}}) • <b>{{format_rupiah(t.total_amount)}}</b>
+            <span id="rack_badge_{{t.invoice_code}}" style="display:{{'inline-block' if t.rack_location else 'none'}};margin-left:4px;padding:1px 7px;border-radius:6px;background:rgba(59,130,246,0.16);color:#60a5fa;font-weight:700;font-size:11px">🗄️ {{t.rack_location or ''}}</span>
+          </div>
         </div>
-        <div style="font-size:12px;color:var(--muted);margin-top:3px">{{t.created_at[:10]}} • {{t.service_name}} ({{t.weight_or_qty}} {{t.unit}}) • <b>{{format_rupiah(t.total_amount)}}</b>
-          <span id="rack_badge_{{t.invoice_code}}" style="display:{{'inline-block' if t.rack_location else 'none'}};margin-left:4px;padding:1px 7px;border-radius:6px;background:rgba(59,130,246,0.16);color:#3b82f6;font-weight:700;font-size:11px">🗄️ {{t.rack_location or ''}}</span>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+          <span class="badge {{'badge-lunas' if t.payment_status=='LUNAS' else 'badge-pending'}}" style="white-space:nowrap">{{t.payment_status}}{% if t.payment_status=='LUNAS' %} ({{t.payment_method or 'CASH'}}){% endif %}</span>
+          <a href="/struk/{{t.invoice_code}}?from_pelunasan=1" class="btn btn-sm btn-outline" style="width:auto;margin:0;padding:6px 9px" title="Cetak Ulang Struk">🖨️</a>
         </div>
-        {% if feature_opts and feature_opts.opt_laundry_status %}
-        {% set lst = t.laundry_status or 'ANTREAN' %}
-        <div style="display:flex;gap:5px;align-items:center;margin-top:6px;flex-wrap:wrap">
-          <select id="lst_{{t.invoice_code}}" onchange="ubahStatusCucian('{{t.invoice_code}}', this)" style="flex:1;min-width:130px;margin:0;padding:5px 8px;font-size:11.5px;border-radius:8px;font-weight:700">
-            <option value="ANTREAN" {{'selected' if lst=='ANTREAN'}}>⏳ Antrean</option>
-            <option value="PROSES" {{'selected' if lst=='PROSES'}}>🧺 Sedang Proses</option>
-            <option value="SIAP_DIAMBIL" {{'selected' if lst in ('SIAP_DIAMBIL','SELESAI')}}>✅ Siap Diambil</option>
-            <option value="SUDAH_DIAMBIL" {{'selected' if lst=='SUDAH_DIAMBIL'}}>📦 Sudah Diambil</option>
-          </select>
-          <button type="button" id="wa_selesai_{{t.invoice_code}}"
-            onclick="kirimWaSelesai('{{t.invoice_code}}', '{{t.customer_name|e}}', '{{t.customer_phone or ''}}', '{{format_rupiah(t.total_amount)}}', '{{t.payment_status}}')"
-            class="btn btn-sm btn-green"
-            style="width:auto;margin:0;padding:5px 10px;font-size:11px;display:{{'inline-flex' if lst in ('SIAP_DIAMBIL','SELESAI') else 'none'}};align-items:center;gap:4px">
-            📲 Kabari WA
-          </button>
-        </div>
-        {% endif %}
-        {% if feature_opts and feature_opts.opt_rack_loc %}
-        <div style="display:flex;gap:5px;align-items:center;margin-top:6px">
-          <input type="text" id="rack_{{t.invoice_code}}" value="{{t.rack_location or ''}}" placeholder="Lokasi rak (cth: Rak A2)..." style="flex:1;margin:0;padding:5px 8px;font-size:11.5px;border-radius:8px">
-          <button type="button" onclick="simpanRak('{{t.invoice_code}}', this)" class="btn btn-sm btn-outline" style="width:auto;margin:0;padding:5px 9px;font-size:11px">💾 Rak</button>
-        </div>
-        {% endif %}
       </div>
-      <form method="post" action="/update/{{t.invoice_code}}" data-inv="{{t.invoice_code}}" data-name="{{t.customer_name}}" data-total="{{format_rupiah(t.total_amount)}}" style="display:flex;gap:5px">
-        {% if t.payment_status != 'LUNAS' %}
-          <select name="payment_method" style="width:72px;margin:0;padding:5px;font-size:11px"><option value="CASH">CASH</option><option value="QRIS">QRIS</option></select><input type="hidden" name="payment_status" value="LUNAS"><button type="button" onclick="konfirmasiLunasi(this)" class="btn btn-sm btn-green">Lunasi</button>
-        {% endif %}
-        <a href="/struk/{{t.invoice_code}}?from_pelunasan=1" class="btn btn-sm btn-outline">🖨️</a>
+
+      {% if feature_opts and feature_opts.opt_laundry_status %}
+      <div style="display:flex;gap:6px;align-items:center">
+        <select id="lst_{{t.invoice_code}}" data-inv="{{t.invoice_code}}" class="cc-status-sel" {{'disabled' if st_rank==4}} style="flex:1;margin:0;padding:7px 9px;font-size:12px;border-radius:9px;font-weight:700">
+          {% if st_rank <= 1 %}<option value="ANTREAN" {{'selected' if st_rank==1}}>⏳ Antrean</option>{% endif %}
+          {% if st_rank <= 2 %}<option value="PROSES" {{'selected' if st_rank==2}}>🧺 Sedang Proses</option>{% endif %}
+          {% if st_rank <= 3 %}<option value="SIAP_DIAMBIL" {{'selected' if st_rank==3}}>✅ Siap Diambil</option>{% endif %}
+          <option value="SUDAH_DIAMBIL" {{'selected' if st_rank==4}}>📦 Sudah Diambil</option>
+        </select>
+        <button type="button" id="wa_selesai_{{t.invoice_code}}"
+          onclick="kirimWaSelesai('{{t.invoice_code}}', '{{t.customer_name|e}}', '{{t.customer_phone or ''}}', '{{format_rupiah(t.total_amount)}}', '{{t.payment_status}}')"
+          class="btn btn-sm btn-green"
+          style="width:auto;margin:0;padding:7px 12px;font-size:11.5px;white-space:nowrap;display:{{'inline-flex' if st_rank==3 else 'none'}};align-items:center;gap:4px">
+          📲 Kabari WA
+        </button>
+      </div>
+      {% endif %}
+
+      {% if feature_opts and feature_opts.opt_rack_loc %}
+      <div id="rack_row_{{t.invoice_code}}" style="display:{{'none' if st_rank==4 else 'flex'}};gap:6px;align-items:center">
+        <input type="text" id="rack_{{t.invoice_code}}" value="{{t.rack_location or ''}}" placeholder="Lokasi rak (cth: Rak A2)..." style="flex:1;margin:0;padding:7px 9px;font-size:12px;border-radius:9px">
+        <button type="button" onclick="simpanRak('{{t.invoice_code}}', this)" class="btn btn-sm btn-outline" style="width:auto;margin:0;padding:7px 12px;font-size:11.5px;white-space:nowrap">💾 Rak</button>
+      </div>
+      {% endif %}
+
+      {% if t.payment_status != 'LUNAS' %}
+      <form method="post" action="/update/{{t.invoice_code}}" data-inv="{{t.invoice_code}}" data-name="{{t.customer_name}}" data-total="{{format_rupiah(t.total_amount)}}" style="display:flex;gap:6px;align-items:center;margin:2px 0 0 0;padding-top:8px;border-top:1px dashed rgba(148,163,184,0.22)">
+        <select name="payment_method" style="flex:0.85;margin:0;padding:7px 8px;font-size:12px;font-weight:700;border-radius:9px">
+          <option value="CASH">💵 CASH</option>
+          <option value="QRIS">📱 QRIS</option>
+        </select>
+        <input type="hidden" name="payment_status" value="LUNAS">
+        <input type="hidden" name="qris_ref" value="">
+        <button type="button" onclick="konfirmasiLunasi(this)" class="btn btn-sm btn-green" style="flex:1.15;margin:0;padding:7px 12px;font-size:12px;font-weight:800">✅ Lunasi Sekarang</button>
       </form>
+      {% endif %}
     </div>
     {% endfor %}
   </div>
@@ -418,8 +421,11 @@ function showCustomDialog({icon="🧾", tone="success", title="Konfirmasi", subt
   return new Promise(res => { CCM_RESOLVER = res; });
 }
 function closeCustomConfirm(res){
-  const m = document.getElementById("customConfirmModal");
+  const m = document.getElementById("customConfirmModal"), qw = document.getElementById("ccmQrisRefWrap");
+  if(res && qw && qw.style.display !== "none"){const qi=document.getElementById("ccmQrisRefInput"),v=(qi?qi.value:"").trim();if(v.length<4){document.getElementById("ccmQrisErr").style.display="block";if(qi)qi.focus();return;}const h=document.getElementById("inpQrisRef");if(h)h.value=v;}
   if(m) m.style.display = "none";
+  if(document.getElementById("ccmQrisBox")) document.getElementById("ccmQrisBox").style.display = "none";
+  if(qw) qw.style.display = "none";
   if(CCM_RESOLVER){ const fn = CCM_RESOLVER; CCM_RESOLVER = null; fn(res); }
 }
 window.addEventListener("popstate", ()=>{ const m = document.getElementById("customConfirmModal"); if(m && m.style.display === "flex") closeCustomConfirm(false); });
@@ -434,6 +440,9 @@ function handleTxSubmit(ev){
   const modal = document.getElementById("posCalcModal"), st = (document.getElementById("selPayStatus")||{}).value, pm = (document.getElementById("selPayMethod")||{}).value;
   if(modal && st === "LUNAS" && pm === "CASH"){ POS_BASE_AMT = 0; POS_RAW_DIGITS = ""; POS_PLUS_MODE = false; updatePosCalcView(); modal.style.display = "flex"; return false; }
   const isLunas = (st === "LUNAS");
+  const qb=document.getElementById("ccmQrisBox"),qw=document.getElementById("ccmQrisRefWrap"),qi=document.getElementById("ccmQrisRefInput"),qe=document.getElementById("ccmQrisErr"),hq=document.getElementById("inpQrisRef");
+  if(hq)hq.value="";if(qi)qi.value="";if(qe)qe.style.display="none";
+  if(isLunas&&pm==="QRIS"&&typeof QRIS_VERIFY_MODE!=="undefined"&&QRIS_VERIFY_MODE!=="off"){if(qb)qb.style.display="block";if(qw)qw.style.display=(QRIS_VERIFY_MODE==="warn_and_ref")?"block":"none";}else{if(qb)qb.style.display="none";if(qw)qw.style.display="none";}
   const badge = isLunas ? `<span style="background:rgba(16,185,129,0.18);color:#34d399;border:1px solid rgba(16,185,129,0.4);padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:800">LUNAS • ${pm}</span>` : `<span style="background:rgba(245,158,11,0.18);color:#fbbf24;border:1px solid rgba(245,158,11,0.4);padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:800">BELUM LUNAS</span>`;
   showCustomDialog({ icon: isLunas?"📱":"⏳", tone: isLunas?"info":"success", title: "Simpan & Cetak Struk?", subtitle: "Periksa kembali ringkasan transaksi sebelum dicetak", rows: [{label:"Total Tagihan",value:"Rp "+CURRENT_GRAND_TOTAL.toLocaleString("id-ID"),color:"#38bdf8",large:true},{label:"Status Bayar",value:badge}], okText: "✅ Ya, Simpan & Cetak", cancelText: "Periksa Lagi" }).then(ok => { if(ok) submitTxFormFinal(); });
   return false;
@@ -522,25 +531,6 @@ function konfirmasiPosCalc(){
   const bayarTxt = rcv > 0 ? ("Rp " + rcv.toLocaleString("id-ID")) : ("Rp " + CURRENT_GRAND_TOTAL.toLocaleString("id-ID") + " (Pas)");
   const kembaliTxt = "Rp " + (rcv > 0 ? (rcv - CURRENT_GRAND_TOTAL) : 0).toLocaleString("id-ID");
   showCustomDialog({ icon:"💵", tone:"success", title:"Konfirmasi Pembayaran Tunai", subtitle:"Pastikan nominal uang tunai & kembalian sudah sesuai", rows:[{label:"Total Tagihan",value:"Rp "+CURRENT_GRAND_TOTAL.toLocaleString("id-ID")},{label:"Uang Diterima",value:bayarTxt,color:"#38bdf8",large:true},{label:"Kembalian",value:kembaliTxt,color:"#10b981",large:true}], okText:"✅ Simpan & Cetak", cancelText:"Ubah Nominal" }).then(ok => { if(ok){ tutupPosCalc(); submitTxFormFinal(); } });
-}
-async function ubahStatusCucian(inv, sel){
-  const st = sel.value;
-  const fd = new FormData();
-  fd.append("laundry_status", st);
-  try {
-    const r = await fetch("/update_laundry_status/" + encodeURIComponent(inv), { method: "POST", body: fd });
-    const d = await r.json();
-    if(d.ok){
-      const waBtn = document.getElementById("wa_selesai_" + inv);
-      if(waBtn) waBtn.style.display = (st === "SIAP_DIAMBIL") ? "inline-flex" : "none";
-      const labelMap = { ANTREAN: "⏳ Antrean", PROSES: "🧺 Sedang Proses", SIAP_DIAMBIL: "✅ Siap Diambil", SUDAH_DIAMBIL: "📦 Sudah Diambil" };
-      const toast = document.createElement("div");
-      toast.className = "floating-toast";
-      toast.innerText = "🧺 Status " + inv + " → " + (labelMap[st] || st);
-      document.body.appendChild(toast);
-      setTimeout(() => toast.remove(), 2400);
-    }
-  } catch(e) {}
 }
 function kirimWaSelesai(inv, name, phone, totalTxt, payStatus){
   let clean = String(phone || "").replace(/[^0-9]/g, "");
@@ -952,12 +942,35 @@ const savedTab = sessionStorage.getItem("kasir_active_tab");
   }
 });
 </script>
-<div id="mLunasi" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:9999;align-items:center;justify-content:center;padding:16px"><div style="background:var(--card,#fff);color:var(--text,#0f172a);width:100%;max-width:350px;border-radius:14px;padding:18px;box-shadow:0 12px 30px rgba(0,0,0,.3)"><div style="font-size:16px;font-weight:700;margin-bottom:6px">💰 Konfirmasi Pelunasan</div><p style="font-size:12.5px;color:var(--muted,#64748b);margin:0 0 10px">Yakin ingin melunasi nota ini?</p><div style="background:var(--input-bg,#f8fafc);border-radius:10px;padding:10px;font-size:12.5px;line-height:1.6;margin-bottom:14px"><div>No. Nota : <b id="klInv">-</b></div><div>Pelanggan : <b id="klName">-</b></div><div>Total : <b id="klTotal" style="color:#16a34a">-</b></div><div>Metode : <b id="klMethod">-</b></div></div><div style="display:flex;gap:8px"><button type="button" onclick="tutupLunasi()" class="btn btn-outline" style="flex:1;margin:0">Batal</button><button type="button" onclick="prosesLunasi()" class="btn btn-green" style="flex:1;margin:0">✅ Ya, Lunasi</button></div></div></div>
+<div id="customConfirmModal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:10050;align-items:center;justify-content:center;padding:16px;animation:fadeInModal .18s ease">
+        <div style="background:var(--card,#1e293b);color:var(--text,#f8fafc);border:1px solid rgba(148,163,184,0.25);border-radius:24px;padding:22px 20px 18px;width:100%;max-width:380px;box-shadow:0 24px 60px rgba(0,0,0,0.65);text-align:center;position:relative">
+          <div id="ccmIconWrap" style="width:58px;height:58px;border-radius:18px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:28px;background:linear-gradient(135deg,rgba(16,185,129,0.22),rgba(5,150,105,0.12));border:1px solid rgba(16,185,129,0.4)">🧾</div>
+          <div id="ccmTitle" style="font-size:17px;font-weight:900;margin-bottom:4px">Konfirmasi Transaksi</div>
+          <div id="ccmSubtitle" style="font-size:12.5px;color:var(--muted,#94a3b8);margin-bottom:14px">Pastikan rincian pembayaran berikut sudah sesuai</div>
+          <div id="ccmBody" style="background:rgba(15,23,42,0.6);border:1px solid rgba(148,163,184,0.18);border-radius:16px;padding:12px 14px;margin-bottom:12px;text-align:left;font-size:13px"></div>
+          <div id="ccmQrisBox" style="display:none;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.45);border-radius:14px;padding:11px 12px;margin-bottom:14px;text-align:left">
+            <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:4px">⚠️ VERIFIKASI PEMBAYARAN QRIS</div>
+            <div style="font-size:11.5px;color:#fde68a;line-height:1.4">Cek langsung layar HP pelanggan! Pastikan status sudah <b>BERHASIL</b> dan nominal Rp sesuai.</div>
+            <div id="ccmQrisRefWrap" style="display:none;margin-top:9px">
+              <label style="display:block;font-size:11.5px;font-weight:700;color:#f8fafc;margin-bottom:4px">4 Digit Terakhir No. Referensi / RRN:</label>
+              <input type="text" id="ccmQrisRefInput" inputmode="numeric" maxlength="8" placeholder="Contoh: 4821" oninput="this.value=this.value.replace(/[^0-9A-Za-z]/g,'').toUpperCase();document.getElementById('ccmQrisErr').style.display='none'" style="margin:0;padding:8px 10px;font-size:14px;font-weight:800;letter-spacing:1.5px;text-align:center;border:1px solid rgba(245,158,11,0.55);background:rgba(15,23,42,0.8);color:#fff">
+              <div id="ccmQrisErr" style="display:none;color:#f87171;font-size:11px;font-weight:700;margin-top:4px">⚠️ Wajib isi minimal 4 digit terakhir No. Referensi QRIS!</div>
+            </div>
+          </div>
+          <div id="ccmBtnRow" style="display:grid;grid-template-columns:1fr 1.35fr;gap:10px">
+            <button type="button" id="ccmCancelBtn" onclick="closeCustomConfirm(false)" style="padding:12px 10px;border-radius:14px;border:1px solid rgba(148,163,184,0.28);background:rgba(148,163,184,0.12);color:var(--text,#f8fafc);font-size:13.5px;font-weight:700;cursor:pointer">Batal</button>
+            <button type="button" id="ccmOkBtn" onclick="closeCustomConfirm(true)" style="padding:12px 12px;border-radius:14px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(16,185,129,0.35)">✅ Simpan & Cetak</button>
+          </div>
+        </div>
+      </div>
+      <style>@keyframes fadeInModal{from{opacity:0;transform:scale(0.96)}to{opacity:1;transform:scale(1)}}</style>
+<div id="mLunasi" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.75);backdrop-filter:blur(4px);z-index:9999;align-items:center;justify-content:center;padding:16px"><div style="background:var(--card,#1e293b);color:var(--text,#f8fafc);border:1px solid rgba(148,163,184,0.25);width:100%;max-width:360px;border-radius:18px;padding:18px;box-shadow:0 16px 36px rgba(0,0,0,.45)"><div style="font-size:16px;font-weight:800;margin-bottom:4px">💰 Konfirmasi Pelunasan</div><p style="font-size:12.5px;color:var(--muted,#94a3b8);margin:0 0 10px">Yakin ingin melunasi nota ini?</p><div style="background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.18);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.65;margin-bottom:12px"><div>No. Nota : <b id="klInv">-</b></div><div>Pelanggan : <b id="klName">-</b></div><div>Total : <b id="klTotal" style="color:#34d399">-</b></div><div>Metode : <b id="klMethod">-</b></div></div><div id="lunasiQrisBox" style="display:none;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.45);border-radius:12px;padding:10px 12px;margin-bottom:12px"><div style="font-size:11.5px;font-weight:800;color:#fbbf24;margin-bottom:3px">⚠️ VERIFIKASI PEMBAYARAN QRIS</div><div style="font-size:11px;color:#fde68a;line-height:1.35">Pastikan status di HP pelanggan sudah <b>BERHASIL</b> dan nominal sesuai.</div><div id="lunasiQrisRefWrap" style="display:none;margin-top:8px"><label style="display:block;font-size:11px;font-weight:700;margin-bottom:4px">4 Digit Terakhir No. Referensi / RRN:</label><input type="text" id="lunasiQrisRefInput" inputmode="numeric" maxlength="8" placeholder="Contoh: 4821" oninput="this.value=this.value.replace(/[^0-9A-Za-z]/g,'').toUpperCase();document.getElementById('lunasiQrisErr').style.display='none'" style="margin:0;padding:7px 9px;font-size:13.5px;font-weight:800;letter-spacing:1.5px;text-align:center"><div id="lunasiQrisErr" style="display:none;color:#f87171;font-size:11px;font-weight:700;margin-top:4px">⚠️ Wajib isi minimal 4 digit terakhir No. Referensi QRIS!</div></div></div><div style="display:flex;gap:8px"><button type="button" onclick="tutupLunasi()" class="btn btn-outline" style="flex:1;margin:0">Batal</button><button type="button" onclick="prosesLunasi()" class="btn btn-green" style="flex:1;margin:0">✅ Ya, Lunasi</button></div></div></div>
 <script>
+const QRIS_VERIFY_MODE = "{{ (feature_opts.get('qris_verify_mode', 'off') if feature_opts else 'off') }}";
 let _fL=null;
-function konfirmasiLunasi(b){const f=b.closest("form");_fL=f;const m=f.querySelector("select[name=payment_method]");document.getElementById("klInv").textContent=f.dataset.inv;document.getElementById("klName").textContent=f.dataset.name;document.getElementById("klTotal").textContent=f.dataset.total;document.getElementById("klMethod").textContent=m?m.value:"CASH";document.getElementById("mLunasi").style.display="flex";}
+function konfirmasiLunasi(b){const f=b.closest("form");_fL=f;const m=f.querySelector("select[name=payment_method]");const pm=m?m.value:"CASH";document.getElementById("klInv").textContent=f.dataset.inv;document.getElementById("klName").textContent=f.dataset.name;document.getElementById("klTotal").textContent=f.dataset.total;document.getElementById("klMethod").textContent=pm;const qb=document.getElementById("lunasiQrisBox"),qw=document.getElementById("lunasiQrisRefWrap"),qi=document.getElementById("lunasiQrisRefInput"),qe=document.getElementById("lunasiQrisErr");if(qi)qi.value="";if(qe)qe.style.display="none";if(pm==="QRIS"&&QRIS_VERIFY_MODE!=="off"){if(qb)qb.style.display="block";if(qw)qw.style.display=(QRIS_VERIFY_MODE==="warn_and_ref")?"block":"none";}else{if(qb)qb.style.display="none";if(qw)qw.style.display="none";}document.getElementById("mLunasi").style.display="flex";}
 function tutupLunasi(){document.getElementById("mLunasi").style.display="none";_fL=null;}
-function prosesLunasi(){if(_fL){sessionStorage.setItem("force_refresh_pelunasan","1");_fL.submit();}}
+function prosesLunasi(){if(!_fL)return;const m=_fL.querySelector("select[name=payment_method]");const pm=m?m.value:"CASH";if(pm==="QRIS"&&QRIS_VERIFY_MODE==="warn_and_ref"){const v=(document.getElementById("lunasiQrisRefInput").value||"").trim();if(v.length<4){document.getElementById("lunasiQrisErr").style.display="block";document.getElementById("lunasiQrisRefInput").focus();return;}const h=_fL.querySelector("input[name=qris_ref]");if(h)h.value=v;}sessionStorage.setItem("force_refresh_pelunasan","1");_fL.submit();}
 window.addEventListener("pageshow",function(e){if(e.persisted){window.location.reload();}});
 </script><script>
 (function(){
@@ -986,6 +999,136 @@ window.addEventListener("pageshow",function(e){if(e.persisted){window.location.r
 <script>
 document.addEventListener("DOMContentLoaded", function() {
   document.querySelectorAll(".alert").forEach(el => setTimeout(() => { el.style.opacity="0"; setTimeout(() => el.remove(), 400); }, 3500));
+});
+</script>
+<script>
+(function(){
+  const rMap = { ANTREAN: 1, PROSES: 2, SIAP_DIAMBIL: 3, SELESAI: 3, SUDAH_DIAMBIL: 4 };
+  const labelMap = { ANTREAN: "⏳ Antrean", PROSES: "🧺 Sedang Proses", SIAP_DIAMBIL: "✅ Siap Diambil", SUDAH_DIAMBIL: "📦 Sudah Diambil" };
+  function lockOpts(sel){
+    if(!sel) return;
+    const curRank = rMap[sel.value] || 1;
+    sel.dataset.prev = sel.value;
+    Array.from(sel.options).forEach(opt => {
+      if((rMap[opt.value] || 1) < curRank) opt.remove();
+    });
+    if(curRank >= 4) sel.disabled = true;
+  }
+  document.querySelectorAll("select[id^='lst_']").forEach(lockOpts);
+  window.ubahStatusCucian = async function(inv, sel){
+    const st = sel.value;
+    const prev = sel.dataset.prev || sel.options[0].value;
+    if(st === prev) return;
+    const warnNote = (st === "SUDAH_DIAMBIL")
+      ? "Status akan terkunci permanen & lokasi rak otomatis dikosongkan."
+      : "Status tidak dapat dimundurkan kembali setelah diubah.";
+    const ok = await showCustomDialog({
+      icon: st === "SUDAH_DIAMBIL" ? "📦" : "🧺",
+      tone: st === "SUDAH_DIAMBIL" ? "danger" : "info",
+      title: "Ubah Proses Cucian?",
+      subtitle: warnNote,
+      rows: [
+        { label: "No. Nota", value: inv },
+        { label: "Dari Status", value: labelMap[prev] || prev },
+        { label: "Menjadi", value: labelMap[st] || st, color: "#34d399", large: true }
+      ],
+      okText: "✅ Ya, Ubah Status",
+      cancelText: "Batal"
+    });
+    if(!ok){ sel.value = prev; return; }
+    const fd = new FormData();
+    fd.append("laundry_status", st);
+    try {
+      const r = await fetch("/update_laundry_status/" + encodeURIComponent(inv), { method: "POST", body: fd });
+      const res = await r.json();
+      if(res.ok){
+        lockOpts(sel);
+        if(st === "SUDAH_DIAMBIL"){
+          const rInp = document.getElementById("rack_" + inv);
+          const rBadge = document.getElementById("rack_badge_" + inv);
+          const rRow = document.getElementById("rack_row_" + inv);
+          if(rInp) rInp.value = "";
+          if(rBadge){ rBadge.innerText = ""; rBadge.style.display = "none"; }
+          if(rRow) rRow.style.display = "none";
+        }
+        const waBtn = document.getElementById("wa_selesai_" + inv);
+        if(waBtn) waBtn.style.display = (st === "SIAP_DIAMBIL") ? "inline-flex" : "none";
+        const toast = document.createElement("div");
+        toast.className = "floating-toast";
+        toast.innerText = "Status " + inv + " → " + (labelMap[st] || st) + (st === "SUDAH_DIAMBIL" ? " (Rak dikosongkan)" : "");
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 2600);
+      } else { sel.value = prev; }
+    } catch(e){ sel.value = prev; }
+  };
+})();
+</script>
+
+<!-- CLEAN_CC_HANDLER -->
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+  const rMap = { ANTREAN: 1, PROSES: 2, SIAP_DIAMBIL: 3, SELESAI: 3, SUDAH_DIAMBIL: 4 };
+  const labelMap = { ANTREAN: "Antrean", PROSES: "Sedang Proses", SIAP_DIAMBIL: "Siap Diambil", SUDAH_DIAMBIL: "Sudah Diambil" };
+
+  function lockOpts(sel){
+    const curRank = rMap[sel.value] || 1;
+    sel.dataset.prev = sel.value;
+    Array.from(sel.options).forEach(opt => {
+      if((rMap[opt.value] || 1) < curRank) opt.remove();
+    });
+    if(curRank >= 4) sel.disabled = true;
+  }
+
+  document.querySelectorAll(".cc-status-sel").forEach(sel => {
+    lockOpts(sel);
+    sel.addEventListener("change", async function(){
+      const inv = this.dataset.inv;
+      const st = this.value;
+      const prev = this.dataset.prev || "ANTREAN";
+      if(st === prev) return;
+      const warnNote = (st === "SUDAH_DIAMBIL")
+        ? "Status terkunci permanen & lokasi rak otomatis dikosongkan."
+        : "Status tidak dapat dimundurkan kembali setelah diubah.";
+      let ok = true;
+      if(typeof showCustomDialog === "function"){
+        ok = await showCustomDialog({
+          icon: st === "SUDAH_DIAMBIL" ? "📦" : "🧺",
+          tone: st === "SUDAH_DIAMBIL" ? "danger" : "info",
+          title: "Ubah Proses Cucian?",
+          subtitle: warnNote,
+          rows: [
+            { label: "No. Nota", value: inv },
+            { label: "Dari Status", value: labelMap[prev] || prev },
+            { label: "Menjadi", value: labelMap[st] || st, color: "#34d399", large: true }
+          ],
+          okText: "Ya, Ubah Status",
+          cancelText: "Batal"
+        });
+      } else {
+        ok = confirm("Ubah status " + inv + " menjadi " + (labelMap[st] || st) + "?");
+      }
+      if(!ok){ this.value = prev; return; }
+      const fd = new FormData();
+      fd.append("laundry_status", st);
+      try {
+        const r = await fetch("/update_laundry_status/" + encodeURIComponent(inv), { method: "POST", body: fd });
+        const res = await r.json();
+        if(res.ok){
+          lockOpts(this);
+          if(st === "SUDAH_DIAMBIL"){
+            const rInp = document.getElementById("rack_" + inv);
+            const rBadge = document.getElementById("rack_badge_" + inv);
+            const rRow = document.getElementById("rack_row_" + inv);
+            if(rInp) rInp.value = "";
+            if(rBadge){ rBadge.innerText = ""; rBadge.style.display = "none"; }
+            if(rRow) rRow.style.display = "none";
+          }
+          const waBtn = document.getElementById("wa_selesai_" + inv);
+          if(waBtn) waBtn.style.display = (st === "SIAP_DIAMBIL") ? "inline-flex" : "none";
+        } else { this.value = prev; }
+      } catch(e){ this.value = prev; }
+    });
+  });
 });
 </script>
 </body></html>

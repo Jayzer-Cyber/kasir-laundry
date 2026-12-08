@@ -1,7 +1,7 @@
 # PROJECT CONTEXT: Laundry Pro (WebView APK & Flask)
 
-## 1. Status & Arsitektur Terbaru (v2.3.14 - Desember 2026)
-- **Folder Proyek:** `~/laundry-cli` (Backup aman di `~/beachlaundry` | GitHub: `Jayzer-Cyber/kasir-laundry`, branch `main`).
+## 1. Status & Arsitektur Terbaru (v2.3.15 - Desember 2026)
+- **Folder Proyek:** `~/laundry-cli` (Backup aman di `~/beachlaundry` | GitHub: `Jayzer-Cyber/kasir-laundry`, branch `main`, commit terbaru `f419ba5`).
 - **Arsitektur:** Aplikasi Web **Flask (`app.py`)** dengan CSS offline (`static/style.css`) + HTML (`templates/login.html`, `dashboard.html`, `struk.html`, `admin.html`, `activate.html`) yang dibungkus menjadi APK mandiri lewat **Flet WebView (`main.py`, `flet_webview`, port `18080`)** di GitHub Actions (`.github/workflows/build_apk.yml`).
 - **Database SQLite (`data/laundry.db` / `FLET_APP_STORAGE_DATA`):** `users`, `customers`, `services`, `transactions` (mendukung `paid_at`, `payment_method`, `pickup_date`), `transaction_items` (mendukung `note` per item), `expenses`, `settings`, `stock_logs`, dan `app_license`.
 
@@ -13,31 +13,30 @@
 - **Opsi Ruang Note Manual per Item (`templates/dashboard.html` & `src/services.py`):** Dropdown pilihan `Note` di bawah jumlah item order; jika dipilih (`Ya`), mencetak 2 baris garis kosong rata kiri di bawah item pada struk untuk catatan tulisan pulpen kasir/pelanggan.
 
 ### B. Peningkatan UI/UX, Splash Screen & Navigasi Mobile (v2.3.1)
-- **Perbaikan Logo Splash Screen APK (`main.py` & `assets/`):** Menyalin aset logo ke folder `assets/`, mengarahkan `assets_dir="assets"`, dan menggunakan `logo_beach_transparent.png` tanpa kotak putih sehingga menyatu mulus dengan latar biru utama (`#1976D2`) saat dikompilasi ke APK.
-- **Navigasi Grid 2 Kolom Modern (`templates/admin.html` & `templates/dashboard.html`):** Mengubah tampilan daftar memanjang di beranda Admin dan beranda Kasir menjadi **Grid Kartu 2 Kolom** dengan ikon besar, judul tebal, dan deskripsi singkat.
-- **Sinkronisasi Tombol Back Hardware Android (`history.pushState` / `popstate`):** Menekan tombol **Back (◁) bawaan HP** di sub-menu Admin atau Kasir otomatis kembali ke menu utama masing-masing; tombol `⬅️ Kasir` di Admin memakai `window.location.replace('/')` dan mereset state tab sehingga tombol Back di Kasir tidak terpental kembali ke Admin.
-- **Tombol Logout di Topbar Admin (`templates/admin.html`):** Menambahkan tombol **`🚪 Keluar`** di bilah atas Admin berdampingan dengan tombol **`⬅️ Kasir`**, serta membersihkan `sessionStorage` saat logout.
-- **Sub-Menu Laporan Keuangan (`templates/admin.html`):** Mempertahankan filter tanggal dan 6 kartu ringkasan keuangan (*Omzet Kotor*, *Piutang Pending*, *Omzet Tunai*, *Omzet Pelunasan*, *Pengeluaran*, *Laba Bersih Kas*) di bagian atas, sementara 3 tabel detail di bawahnya (*Detail Transaksi*, *Detail Pengeluaran*, *Log Stok*) dikemas menjadi tombol kartu interaktif.
-- **Tampilan Pengaturan Menu Kasir & 8 Palet Warna Tema (`templates/admin.html` & `static/style.css`):** Mengganti checkbox standar menjadi kartu pilihan dengan **saklar toggle switch** modern, serta menambah palet warna menjadi **8 pilihan** (*Biru Laut, Hijau Segar, Ungu Royal, Teal Tosca, Oranye Sunset, Merah Rose, Indigo Malam, Emas Amber*) yang tersinkronisasi penuh di Mode Terang maupun Mode Gelap.
-- **Manajemen Pelanggan Terdaftar + Edit & Hapus (`app.py` & `templates/admin.html`):** Menampilkan daftar pelanggan langsung tanpa accordion tertutup dalam format kartu modern (**7 data per halaman** tanpa perlu scroll), lengkap dengan fitur pencarian, modal **✏️ Edit** (sinkron ke tabel `customers` & `transactions`), dan **🗑️ Hapus** (`/admin/customer/edit` & `/admin/customer/delete`).
+- **Perbaikan Logo Splash Screen APK (`main.py` & `assets/`):** Menggunakan `logo_beach_transparent.png` dengan `assets_dir="assets"` agar menyatu mulus dengan latar biru utama (`#1976D2`).
+- **Navigasi Grid 2 Kolom & Tombol Back Hardware Android (`templates/admin.html` & `templates/dashboard.html`):** Grid kartu 2 kolom di beranda Admin & Kasir, sinkronisasi `history.pushState` / `popstate`, serta tombol `🚪 Keluar` di topbar Admin.
+- **Pengaturan Menu Kasir & 8 Palet Warna Tema (`templates/admin.html` & `static/style.css`):** Toggle switch modern dan 8 pilihan palet warna tema yang sinkron di Mode Terang & Gelap.
+- **Manajemen Pelanggan Terdaftar + Edit & Hapus (`app.py` & `templates/admin.html`):** Daftar kartu pelanggan (**7 data per halaman**), pencarian, modal **✏️ Edit**, dan **🗑️ Hapus**.
 
-### C. Integrasi Native Android FilePicker & Dual-Mode Restore (v2.3.13)
-- **Jembatan `ft.FilePicker` di WebView APK (`main.py` & `app.py`):** Menghubungkan `web_app.PICK_FILE_HANDLER` dan endpoint `POST /pick_backup_file` dengan `ft.FilePicker` native Android agar tombol **📂 Pilih File Backup** dan **📂 Cari di Folder Lainnya...** dapat memilih file `.lpb` / `.db` dari folder mana pun meski dibatasi *Scoped Storage* Android 11+.
-- **Deteksi Lingkungan Dual-Mode (`templates/admin.html`):** Memisahkan alur klik antara lingkungan APK WebView (`wv` / port `18080`) dengan browser Chrome biasa (`127.0.0.1:5050`) secara sinkron agar *user gesture* tetap sah di browser maupun di dalam APK.
-- **Edit Multi-Item per Nota & Kartu Detail Transaksi Mobile (`src/models.py`, `app.py`, `templates/admin.html`):** Mengganti tabel horizontal yang terpotong di layar HP menjadi kartu transaksi responsif dengan input jumlah terpisah untuk setiap item dalam nota (`item_qty_<id>`), serta sinkronisasi stok dan total tagihan otomatis.
+### C. Native Android FilePicker, Share WhatsApp & Waktu Lokal (v2.3.13 – v2.3.14)
+- **Jembatan `ft.FilePicker` & `ft.Share` di WebView APK (`main.py` & `app.py`):** Mendukung pemilih file restore `.lpb`/`.db` lewat `POST /pick_backup_file` dan kirim file `.lpb` langsung ke WhatsApp Owner lewat `POST /share_backup_wa` (rotasi maksimal 3 file `.lpb` terbaru), dengan deteksi dual-mode browser & APK (`wv` / port `18080`).
+- **Edit Multi-Item per Nota & Hierarki Back (`src/models.py`, `app.py`, `templates/admin.html`):** Kartu transaksi mobile dengan input jumlah per item (`item_qty_<id>`) dan tombol Back HP kembali ke Laporan Keuangan pasca-simpan.
+- **Sinkronisasi Jam Lokal WIB & Opsi Tanggal/Jam Ambil (`src/models.py`, `src/services.py`, `templates/admin.html`, `templates/dashboard.html`):** Seluruh `created_at` memakai `datetime('now', 'localtime')`, serta opsi terpisah `show_pickup_date` dan `show_pickup_time`.
 
-### D. Native Share Backup WhatsApp, Waktu Lokal & Opsi Tanggal/Jam Ambil (v2.3.14 - Terbaru)
-- **Hierarki Tombol Back Pasca-Simpan Detail Transaksi (`templates/admin.html`):** Menyusun ulang tumpukan `history.replaceState` / `history.pushState` saat halaman dimuat ulang pasca-simpan sehingga menekan tombol **Back (◁) HP** dari *Detail Transaksi* langsung kembali ke *Laporan Keuangan*.
-- **Kirim File `.lpb` Langsung ke WhatsApp Owner (`app.py`, `main.py`, `templates/dashboard.html`):** Menambahkan jembatan `web_app.SHARE_FILE_HANDLER` dengan `ft.Share().share_files([ft.ShareFile(...)])` pada endpoint `POST /share_backup_wa` agar file backup `.lpb` langsung terlampir ke *Android Share Sheet* menuju WhatsApp Owner, disertai rotasi otomatis maksimal 3 file `.lpb` lokal terbaru.
-- **Sinkronisasi Jam Lokal WIB (`src/models.py`):** Memperbarui seluruh query `INSERT` pada `transactions`, `expenses`, dan `stock_logs` agar kolom `created_at` menggunakan `datetime('now', 'localtime')` dan tidak lagi selisih 7 jam UTC.
-- **Pengaturan Terpisah Tanggal Ambil & Jam Ambil (`src/models.py`, `src/services.py`, `app.py`, `templates/admin.html`, `templates/dashboard.html`):** Menambahkan 2 opsi terpisah di Panel Admin: `show_pickup_date` (*default*: aktif / `1`) dan `show_pickup_time` (*default*: nonaktif / `0`) yang otomatis menyesuaikan tipe input di form Kasir (`hidden` vs `<input type="date">` vs `<input type="datetime-local">`) dan baris `Ambil:` pada cetakan struk.
+### D. Pemolesan UI Kasir, Format WhatsApp & Penggolongan Keuangan (v2.3.15 - Terbaru, commit `f419ba5`)
+- **Kalkulator Tunai Tanpa Auto `+` (`templates/dashboard.html`):** Memperbaiki `posQuickCash()` agar tombol nominal cepat (`10rb`, `20rb`, `50rb`, `100rb`) langsung mengganti nominal secara bersih, dan hanya menjumlahkan apabila kasir menekan tombol `+` secara manual.
+- **Custom Confirmation & Alert Modal Modern (`templates/dashboard.html`):** Mengganti dialog bawaan browser (`confirm()` dan `alert()`) dengan `#customConfirmModal` bergaya kartu gelap modern (*backdrop blur*, ikon status, ringkasan rincian pembayaran, serta dukungan tombol Back HP).
+- **Format Struk Nota & Notifikasi Pengambilan WhatsApp Presisi (`templates/struk.html` & `templates/dashboard.html`):**
+  - `kirimWA()` di `struk.html` diatur ke **30 kolom (`waCols = 30`)** agar garis pembatas penuh 1 baris di layar HP, rincian item tidak terpotong ke bawah, serta **Header**, **Judul Nota**, **`*** LUNAS ***`**, **Paraf Customer**, dan **Footer** sejajar rata tengah.
+  - `kirimWaSelesai()` di `dashboard.html` dipercantik dengan bingkai header toko, ikon berpoin (*No. Nota*, *Lokasi Rak*, *Status*, *Tagihan*), dan penutup yang ramah.
+- **Penggolongan Ringkasan Keuangan Modern (`templates/admin.html`):** Mengelompokkan 10 kartu metrik menjadi **Hero Card Laba Bersih Kas**, **1. Pendapatan & Tagihan** (*Omzet Kotor*, *Piutang Pending*), **2. Arus Kas & Metode Bayar** (*Omzet Tunai*, *Pelunasan Piutang*, *Cash Laci*, *Non-Tunai QRIS*), serta **3. Pengeluaran & Penyesuaian** (*Keluar*, *Diskon*, *Ongkir* sejajar 3 kolom) dengan tema *dark glass card*.
 
 ## 3. Langkah Berikutnya
-1. Mengunduh dan menguji `.apk` hasil build commit `8aaad01` dari GitHub Actions di perangkat Android (khususnya **Tombol Back Detail Transaksi**, **Kirim File `.lpb` ke WhatsApp**, **Jam Lokal Struk**, serta **Opsi Tanggal & Jam Ambil**).
+1. Mengunduh dan menguji `.apk` hasil build commit `f419ba5` dari GitHub Actions di perangkat Android.
 2. *(Opsional)* Merapikan `.gitignore` agar file sementara SQLite (`*.db-shm`, `*.db-wal`) tidak muncul lagi di `git status`.
 
 ## 4. Aturan Teknis & Larangan Penting (Flet v0.80+ / APK)
 - **Versi Flet (`flet-build-action@v1`):** Menggunakan API Flet v0.80+ (`ft.run(main)`, `flet_webview.WebView`, port `18080`).
-- **DILARANG memasukkan kontrol layanan (`ft.FilePicker`, `ft.Share`, `ft.UrlLauncher`) ke `page.overlay`:** Akan memicu error merah `Unknown control` di layar APK. Gunakan pola asinkron langsung: `await ft.FilePicker().pick_files(...)` dan `await ft.Share().share_files(...)`.
-- **Jembatan Native Android (`main.py` ↔ `app.py`):** Gunakan `web_app.OPEN_URL_HANDLER` untuk WhatsApp/RawBT/unduhan eksternal, `web_app.PICK_FILE_HANDLER` (`POST /pick_backup_file`) untuk pemilih file restore `.lpb`/`.db`, dan `web_app.SHARE_FILE_HANDLER` (`POST /share_backup_wa`) untuk berbagi file `.lpb` ke WhatsApp.
-- **Dual-Mode Browser & APK (`templates/admin.html` & `templates/dashboard.html`):** Deteksi `navigator.userAgent.includes("wv") || window.location.port === "18080"` sebelum memanggil jembatan native APK agar kompatibel dengan browser Chrome standar (`127.0.0.1:5050`).
+- **DILARANG memasukkan kontrol layanan (`ft.FilePicker`, `ft.Share`, `ft.UrlLauncher`) ke `page.overlay`:** Gunakan pola asinkron langsung (`await ft.FilePicker().pick_files(...)` dan `await ft.Share().share_files(...)`).
+- **Jembatan Native Android (`main.py` ↔ `app.py`):** Gunakan `web_app.OPEN_URL_HANDLER`, `web_app.PICK_FILE_HANDLER`, dan `web_app.SHARE_FILE_HANDLER`.
+- **Dual-Mode Browser & APK:** Deteksi `navigator.userAgent.includes("wv") || window.location.port === "18080"` sebelum memanggil jembatan native APK agar tetap kompatibel di browser lokal Chrome.

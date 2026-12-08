@@ -164,7 +164,7 @@
           </div>
           <div style="text-align:right;white-space:nowrap">
             <b style="font-size:14px">{{format_rupiah(t.total_amount)}}</b><br>
-            <span class="badge {{'badge-lunas' if t.payment_status=='LUNAS' else 'badge-pending'}}">{{t.payment_status}}</span>
+            <span class="badge {{'badge-lunas' if t.payment_status=='LUNAS' else 'badge-pending'}}">{{t.payment_status}}{% if t.payment_status=='LUNAS' %} ({{t.payment_method or 'CASH'}}){% endif %}</span>{% if t.payment_status=='LUNAS' and (t.payment_method or '')=='QRIS' and t.get('qris_ref') %}<br><small style="display:inline-block;margin-top:3px;padding:1px 7px;border-radius:6px;background:rgba(59,130,246,0.16);color:#60a5fa;font-weight:700;font-size:10.5px">📱 Ref #{{t.qris_ref}}</small>{% endif %}
           </div>
         </div>
         <form method="post" action="/admin/tx/edit" style="margin:0">
@@ -188,7 +188,14 @@
             </div>
           {% endif %}
           <div style="display:flex;gap:6px;align-items:center">
-            <select name="payment_status" style="flex:1;margin:0;padding:6px;font-size:12px">
+            {% set alst = (t.laundry_status or 'ANTREAN') %}
+            <select name="laundry_status" style="flex:1.1;margin:0;padding:6px;font-size:11.5px">
+              <option value="ANTREAN" {{'selected' if alst=='ANTREAN'}}>⏳ Antrean</option>
+              <option value="PROSES" {{'selected' if alst=='PROSES'}}>🧺 Proses</option>
+              <option value="SIAP_DIAMBIL" {{'selected' if alst in ('SIAP_DIAMBIL','SELESAI')}}>✅ Siap Ambil</option>
+              <option value="SUDAH_DIAMBIL" {{'selected' if alst=='SUDAH_DIAMBIL'}}>📦 Diambil</option>
+            </select>
+            <select name="payment_status" style="flex:0.9;margin:0;padding:6px;font-size:11.5px">
               <option value="LUNAS" {{'selected' if t.payment_status=='LUNAS'}}>LUNAS</option>
               <option value="BELUM_LUNAS" {{'selected' if t.payment_status!='LUNAS'}}>PENDING</option>
             </select>
@@ -270,14 +277,31 @@
     </div>
   </div>
 
-  <div class="card">
-    <h3>🎨 Warna Tema Aplikasi</h3>
-    <div class="row">
-      <button onclick="setAccent('blue')" class="btn btn-sm" style="background:#1976d2">Biru</button>
-      <button onclick="setAccent('green')" class="btn btn-sm" style="background:#15803d">Hijau</button>
-      <button onclick="setAccent('purple')" class="btn btn-sm" style="background:#6d28d9">Ungu</button>
-      <button onclick="setAccent('teal')" class="btn btn-sm" style="background:#0f766e">Teal</button>
+  <div class="card" id="adminCtrlCucianCard">
+    <h3 style="display:flex;align-items:center;gap:8px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--border,#334155)">🧺 Kontrol Cucian</h3>
+    <div style="background:rgba(148,163,184,0.06);border:1px solid var(--border,#334155);border-radius:12px;padding:9px;margin-bottom:10px">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:5px">📅 Periode Kontrol Cucian</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
+        <input type="date" id="ccStartDate" value="{{start_date}}" style="margin:0;padding:7px 8px;font-size:12px;border-radius:9px">
+        <input type="date" id="ccEndDate" value="{{end_date}}" style="margin:0;padding:7px 8px;font-size:12px;border-radius:9px">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:6px">
+        <button type="button" onclick="setCcPreset('today')" class="btn btn-sm btn-outline" style="margin:0;padding:6px;font-size:11px">Hari Ini</button>
+        <button type="button" onclick="setCcPreset('month')" class="btn btn-sm btn-outline" style="margin:0;padding:6px;font-size:11px">Bulan Ini</button>
+        <button type="button" onclick="loadCtrlCucian()" class="btn btn-sm" style="margin:0;padding:6px;font-size:11.5px">Tampilkan</button>
+      </div>
     </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px">
+      <button type="button" onclick="setCcFilter('ANTREAN')" id="ccBox_ANTREAN" style="border:1px solid rgba(245,158,11,0.4);background:rgba(245,158,11,0.12);color:#fbbf24;border-radius:11px;padding:8px 4px;text-align:center;cursor:pointer"><div style="font-size:16px;font-weight:900" id="ccCnt_ANTREAN">0</div><div style="font-size:10px;font-weight:700">⏳ Antrean</div></button>
+      <button type="button" onclick="setCcFilter('PROSES')" id="ccBox_PROSES" style="border:1px solid rgba(59,130,246,0.4);background:rgba(59,130,246,0.12);color:#60a5fa;border-radius:11px;padding:8px 4px;text-align:center;cursor:pointer"><div style="font-size:16px;font-weight:900" id="ccCnt_PROSES">0</div><div style="font-size:10px;font-weight:700">🧺 Proses</div></button>
+      <button type="button" onclick="setCcFilter('SIAP_DIAMBIL')" id="ccBox_SIAP_DIAMBIL" style="border:1px solid rgba(16,185,129,0.4);background:rgba(16,185,129,0.12);color:#34d399;border-radius:11px;padding:8px 4px;text-align:center;cursor:pointer"><div style="font-size:16px;font-weight:900" id="ccCnt_SIAP_DIAMBIL">0</div><div style="font-size:10px;font-weight:700">✅ Siap</div></button>
+      <button type="button" onclick="setCcFilter('SUDAH_DIAMBIL')" id="ccBox_SUDAH_DIAMBIL" style="border:1px solid rgba(148,163,184,0.35);background:rgba(148,163,184,0.12);color:#cbd5e1;border-radius:11px;padding:8px 4px;text-align:center;cursor:pointer"><div style="font-size:16px;font-weight:900" id="ccCnt_SUDAH_DIAMBIL">0</div><div style="font-size:10px;font-weight:700">📦 Diambil</div></button>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:8px">
+      <button type="button" onclick="setCcFilter('ALL')" id="ccBtnAll" class="btn btn-sm" style="width:auto;margin:0;padding:7px 11px;font-size:11.5px">Semua (<span id="ccCnt_ALL">0</span>)</button>
+      <input type="text" id="ccSearchInp" oninput="renderCtrlCucian()" placeholder="🔍 Cari nota / nama pelanggan..." style="flex:1;margin:0;padding:7px 10px;font-size:12px;border-radius:10px">
+    </div>
+    <div id="ccListWrap" style="display:flex;flex-direction:column;gap:8px"></div>
   </div>
 
   <div class="card">
@@ -315,7 +339,12 @@
       <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px;cursor:pointer">
         <input type="checkbox" name="opt_laundry_status" value="1" style="width:auto;margin:0" {{'checked' if feature_opts.opt_laundry_status}}> Pelacakan Proses Cucian & WA Selesai
       </label>
-      
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;cursor:pointer">
+        <input type="checkbox" name="opt_qris_warn" value="1" style="width:auto;margin:0" {{'checked' if feature_opts.opt_qris_warn}}> Peringatan Verifikasi QRIS
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px;cursor:pointer">
+        <input type="checkbox" name="opt_qris_ref" value="1" style="width:auto;margin:0" {{'checked' if feature_opts.opt_qris_ref}}> Wajib 4 Digit No. Referensi QRIS
+      </label>
     </form>
   </div>
 
@@ -740,6 +769,15 @@ window.doDeleteBackup = function(p, n, rowId) {
     <button class="btn btn-red">Reset Database ke Awal</button>
   </form>
   </div>
+  <div class="card">
+    <h3>🎨 Warna Tema Aplikasi</h3>
+    <div class="row">
+      <button onclick="setAccent('blue')" class="btn btn-sm" style="background:#1976d2">Biru</button>
+      <button onclick="setAccent('green')" class="btn btn-sm" style="background:#15803d">Hijau</button>
+      <button onclick="setAccent('purple')" class="btn btn-sm" style="background:#6d28d9">Ungu</button>
+      <button onclick="setAccent('teal')" class="btn btn-sm" style="background:#0f766e">Teal</button>
+    </div>
+  </div>
 </div>
 <script>
 document.documentElement.setAttribute("data-theme", localStorage.getItem("theme") || "light");
@@ -875,13 +913,14 @@ document.addEventListener("DOMContentLoaded", function() {
 
   const presets = [
     { icon: "📊", bg: "rgba(59, 130, 246, 0.16)", title: "Laporan Keuangan", sub: "Omzet, nota & pengeluaran" },
-    { icon: "🎨", bg: "rgba(236, 72, 153, 0.16)", title: "Tema Aplikasi", sub: "Ganti warna aksen layar" },
+    { icon: "🧺", bg: "rgba(16, 185, 129, 0.18)", title: "Kontrol Cucian", sub: "Pantau antrean, proses & pengambilan" },
     { icon: "📱", bg: "rgba(16, 185, 129, 0.16)", title: "Menu Kasir", sub: "Atur tombol halaman depan" },
     { icon: "🖨️", bg: "rgba(245, 158, 11, 0.16)", title: "Setting Struk", sub: "Ukuran kertas & header nota" },
     { icon: "🏷️", bg: "rgba(139, 92, 246, 0.16)", title: "Harga & Layanan", sub: "Tarif kiloan, satuan & stok" },
     { icon: "👥", bg: "rgba(6, 182, 212, 0.16)", title: "Akun Pengguna", sub: "Kelola admin & sandi kasir" },
     { icon: "👤", bg: "rgba(99, 102, 241, 0.16)", title: "Data Pelanggan", sub: "Daftar & riwayat pelanggan" },
-    { icon: "💾", bg: "rgba(239, 68, 68, 0.16)", title: "Backup & Reset", sub: "Simpan & pulihkan database" }
+    { icon: "💾", bg: "rgba(239, 68, 68, 0.16)", title: "Backup & Reset", sub: "Simpan & pulihkan database" },
+    { icon: "🎨", bg: "rgba(236, 72, 153, 0.16)", title: "Tema Aplikasi", sub: "Ganti warna aksen layar" }
   ];
 
   const hubWrapper = document.createElement("div");
@@ -1275,7 +1314,9 @@ document.addEventListener("DOMContentLoaded", function() {
     opt_delivery: { icon: "🚚", title: "Ongkir Antar-Jemput", sub: "Input biaya kurir jemput & antar" },
     opt_cash_calc: { icon: "🧮", title: "Kalkulator Tunai & Kembalian", sub: "Hitung uang diterima & kembalian" },
     opt_rack_loc: { icon: "🗄️", title: "Nomor Rak / Lokasi Simpan", sub: "Tandai posisi rak cucian per nota" },
-    opt_laundry_status: { icon: "🧺", title: "Pelacakan Proses & WA Selesai", sub: "Update proses cucian & notif WA otomatis" }
+    opt_laundry_status: { icon: "🧺", title: "Pelacakan Proses & WA Selesai", sub: "Update proses cucian & notif WA otomatis" },
+    opt_qris_warn: { icon: "📱", title: "Peringatan Verifikasi QRIS", sub: "Tampilkan peringatan cek layar HP pelanggan" },
+    opt_qris_ref: { icon: "🔢", title: "Wajib 4 Digit No. Referensi QRIS", sub: "Catat 4 digit terakhir RRN / ID transaksi QRIS" }
   };
 
   const listWrap = document.createElement("div");
@@ -1507,5 +1548,98 @@ document.addEventListener("DOMContentLoaded", function() {
   if (sessionStorage.getItem("admin_struk_sub") === "nota") switchStrukSub("nota");
   document.querySelectorAll(".alert").forEach(el => setTimeout(() => { el.style.opacity="0"; setTimeout(() => el.remove(), 400); }, 3500));
 });
+</script>
+<script>
+let CC_ITEMS = [], CC_FILTER = "ALL";
+function setCcPreset(mode){
+  const now = new Date();
+  const y = now.getFullYear(), m = String(now.getMonth()+1).padStart(2,"0"), d = String(now.getDate()).padStart(2,"0");
+  const today = `${y}-${m}-${d}`;
+  document.getElementById("ccStartDate").value = (mode === "today") ? today : `${y}-${m}-01`;
+  document.getElementById("ccEndDate").value = today;
+  loadCtrlCucian();
+}
+function setCcFilter(st){
+  CC_FILTER = (CC_FILTER === st && st !== "ALL") ? "ALL" : st;
+  renderCtrlCucian();
+}
+async function loadCtrlCucian(){
+  const sd = document.getElementById("ccStartDate").value;
+  const ed = document.getElementById("ccEndDate").value;
+  const wrap = document.getElementById("ccListWrap");
+  if(wrap) wrap.innerHTML = '<div style="text-align:center;padding:16px;font-size:12px;color:var(--muted)">Memuat data cucian...</div>';
+  try {
+    const r = await fetch(`/admin/kontrol-cucian?start_date=${encodeURIComponent(sd)}&end_date=${encodeURIComponent(ed)}`);
+    const data = await r.json();
+    if(data.ok){ CC_ITEMS = data.items || []; renderCtrlCucian(); }
+  } catch(e){}
+}
+async function adminSimpanCucian(inv, btn){
+  const sel = document.getElementById("ccSel_" + inv);
+  if(!sel) return;
+  const st = sel.value;
+  const orig = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = "⏳...";
+  const fd = new FormData();
+  fd.append("laundry_status", st);
+  try {
+    const r = await fetch("/admin/update_laundry_status/" + encodeURIComponent(inv), { method: "POST", body: fd });
+    const d = await r.json();
+    if(d.ok){
+      const it = CC_ITEMS.find(x => x.invoice_code === inv);
+      if(it){ it.laundry_status = st; if(st === "SUDAH_DIAMBIL") it.rack_location = ""; }
+      btn.innerHTML = "✅ Tersimpan";
+      setTimeout(() => { renderCtrlCucian(); }, 700);
+      return;
+    }
+  } catch(e){}
+  btn.disabled = false;
+  btn.innerHTML = orig;
+}
+function renderCtrlCucian(){
+  const cnt = { ANTREAN: 0, PROSES: 0, SIAP_DIAMBIL: 0, SUDAH_DIAMBIL: 0 };
+  CC_ITEMS.forEach(it => { if(cnt[it.laundry_status] !== undefined) cnt[it.laundry_status]++; });
+  document.getElementById("ccCnt_ALL").textContent = CC_ITEMS.length;
+  Object.keys(cnt).forEach(k => {
+    const el = document.getElementById("ccCnt_" + k);
+    if(el) el.textContent = cnt[k];
+    const bx = document.getElementById("ccBox_" + k);
+    if(bx) bx.style.outline = (CC_FILTER === k) ? "2px solid #fff" : "none";
+  });
+  const q = (document.getElementById("ccSearchInp").value || "").trim().toLowerCase();
+  const filtered = CC_ITEMS.filter(it => {
+    if(CC_FILTER !== "ALL" && it.laundry_status !== CC_FILTER) return false;
+    if(q && !it.invoice_code.toLowerCase().includes(q) && !it.customer_name.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const wrap = document.getElementById("ccListWrap");
+  if(!filtered.length){
+    wrap.innerHTML = '<div style="text-align:center;padding:18px;font-size:12px;color:var(--muted);border:1px dashed var(--border);border-radius:12px">Tidak ada data cucian pada filter & periode ini.</div>';
+    return;
+  }
+  wrap.innerHTML = filtered.map(it => {
+    const st = it.laundry_status;
+    const rackHtml = it.rack_location ? `<span style="margin-left:5px;padding:1px 6px;border-radius:6px;background:rgba(59,130,246,0.16);color:#60a5fa;font-weight:700;font-size:10.5px">🗄️ ${it.rack_location}</span>` : "";
+    const payCls = (it.payment_status === "LUNAS") ? "badge-lunas" : "badge-pending";
+    return `<div style="border:1px solid var(--border,#334155);border-radius:12px;padding:10px;background:rgba(15,23,42,0.35)">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;margin-bottom:6px">
+        <div style="text-align:left"><b style="font-size:12.5px">${it.invoice_code}</b> • <b style="font-size:12.5px">${it.customer_name}</b><br><small style="color:var(--muted)">${it.created_at.slice(0,16)} • ${it.service_name} (${it.weight_or_qty} ${it.unit})${rackHtml}</small></div>
+        <div style="text-align:right;white-space:nowrap"><b style="font-size:12.5px">${it.total_fmt}</b><br><span class="badge ${payCls}">${it.payment_status}</span></div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <select id="ccSel_${it.invoice_code}" style="flex:1;margin:0;padding:6px 8px;font-size:12px;font-weight:700;border-radius:9px">
+          <option value="ANTREAN" ${st==='ANTREAN'?'selected':''}>⏳ Antrean</option>
+          <option value="PROSES" ${st==='PROSES'?'selected':''}>🧺 Sedang Proses</option>
+          <option value="SIAP_DIAMBIL" ${st==='SIAP_DIAMBIL'?'selected':''}>✅ Siap Diambil</option>
+          <option value="SUDAH_DIAMBIL" ${st==='SUDAH_DIAMBIL'?'selected':''}>📦 Sudah Diambil</option>
+        </select>
+        <button type="button" onclick="adminSimpanCucian('${it.invoice_code}', this)" class="btn btn-sm" style="width:auto;margin:0;padding:6px 12px">💾 Simpan</button>
+        <a href="/struk/${it.invoice_code}" class="btn btn-sm btn-outline" style="width:auto;margin:0;padding:6px 10px">🖨️</a>
+      </div>
+    </div>`;
+  }).join("");
+}
+document.addEventListener("DOMContentLoaded", loadCtrlCucian);
 </script>
 </body></html>
