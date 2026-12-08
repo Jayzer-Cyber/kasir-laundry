@@ -117,7 +117,7 @@ def dashboard():
         customers=models.get_all_customers(),
         q=q, bln=bln, st=st,
         txs=models.search_transactions_kasir(q, bln, st, 50),
-        stock=models.get_retail_stock_summary(),
+        stock=models.get_retail_stock_summary(), stock_logs=models.get_stock_logs_by_date(request.args.get("stk_start", datetime.now().strftime("%Y-%m-01")), request.args.get("stk_end", datetime.now().strftime("%Y-%m-%d"))), stk_start=request.args.get("stk_start", datetime.now().strftime("%Y-%m-01")), stk_end=request.args.get("stk_end", datetime.now().strftime("%Y-%m-%d")),
         menus=models.get_kasir_menus(), feature_opts=models.get_kasir_feature_opts(),
         owner_wa=models.get_receipt_settings().get("owner_wa", ""),
         default_pickup=(datetime.now() + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M")
@@ -173,7 +173,7 @@ def tambah_transaksi():
         if it["is_retail"]:
             models.adjust_stock(it["sid"], "TERJUAL", it["qty"], f"Nota {inv} ({name})", session["user"]["username"])
 
-    return redirect(url_for("struk", inv=inv, from_pelunasan="1"))
+    return redirect(url_for("struk", inv=inv, from_transaksi="1"))
 
 
 
@@ -260,7 +260,7 @@ def struk(inv):
 @app.route("/pengeluaran", methods=["POST"])
 def pengeluaran():
     if "user" not in session: return redirect(url_for("login"))
-    models.add_expense(request.form["title"], request.form["category"], float(request.form["amount"]), session["user"]["username"])
+    models.add_expense(request.form["title"], request.form["category"], float(str(request.form["amount"]).replace(".", "").replace(",", "") or 0), session["user"]["username"])
     flash("Pengeluaran tersimpan!", "success")
     return redirect(url_for("dashboard"))
 
@@ -273,7 +273,7 @@ def kelola_stok():
     uname = session["user"]["username"]
     if aksi == "MASUK":
         models.adjust_stock(sid, "MASUK", qty, "Pembelian / Restok", uname)
-        biaya = float(request.form.get("biaya") or 0)
+        biaya = float(str(request.form.get("biaya") or "0").replace(".", "").replace(",", "") or 0)
         if biaya > 0:
             models.add_expense(f"Restok Barang ID-{sid} ({qty})", "RESTOK_BARANG", biaya, uname)
         flash("Stok masuk dicatat!", "success")
@@ -358,7 +358,7 @@ def admin_delete_tx():
 @app.route("/admin/expense/edit", methods=["POST"])
 def admin_edit_expense():
     if "user" not in session or session["user"]["role"] != "ADMIN": return redirect(url_for("dashboard"))
-    models.edit_expense_admin(int(request.form["eid"]), request.form["title"], request.form["category"], float(request.form["amount"]))
+    models.edit_expense_admin(int(request.form["eid"]), request.form["title"], request.form["category"], float(str(request.form["amount"]).replace(".", "").replace(",", "") or 0))
     flash("Pengeluaran berhasil diperbarui!", "success")
     return redirect(url_for("admin_panel"))
 
@@ -592,7 +592,7 @@ def admin_panel():
         owner_wa=models.get_receipt_settings().get("owner_wa", ""), user=session["user"], start_date=start_date, end_date=end_date,
         summary=rep["summary"], report_txs=rep["txs"], expenses=rep["exps"],
         services=models.get_all_services(),
-        customers=models.get_all_customers(), cfg=models.get_receipt_settings(),
+        customers=models.get_all_customers(), cfg=models.get_receipt_settings(), stock=models.get_retail_stock_summary(),
         users=models.get_all_users(),
         customers_list=[dict(r) for r in models.get_customers_summary()],
         cust_txs=[dict(r) for r in database.get_connection().execute("SELECT t.customer_id AS cid, COALESCE(c.name, '') AS cname, substr(t.created_at,1,10) AS dt, COALESCE(t.total_amount,0) AS amt FROM transactions t LEFT JOIN customers c ON c.id = t.customer_id").fetchall()], stock_logs=models.get_stock_logs_by_date(start_date, end_date)

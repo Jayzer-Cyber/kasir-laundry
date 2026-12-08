@@ -472,7 +472,16 @@ def search_transactions_kasir(keyword="", month_filter="", status_filter="", lim
         params.append(status_filter.strip())
     sql += " ORDER BY t.id DESC LIMIT ?"
     params.append(limit)
-    rows = conn.execute(sql, params).fetchall()
+    rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
+    for r in rows:
+        it_rows = conn.execute("""
+            SELECT ti.qty, ti.subtotal, s.name AS service_name, s.unit
+            FROM transaction_items ti
+            JOIN services s ON ti.service_id = s.id
+            WHERE ti.invoice_code = ?
+            ORDER BY ti.id ASC
+        """, (r["invoice_code"],)).fetchall()
+        r["items"] = [dict(x) for x in it_rows]
     conn.close()
     return rows
 

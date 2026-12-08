@@ -115,23 +115,44 @@
   {% if menus.m2 %}{% set ns.no = ns.no + 1 %}
   <div class="card">
     <h3 style="display:flex;align-items:center;gap:8px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--border,#334155)">⛽ Kontrol Stok Galon & Gas</h3>
-    <table>
-      <thead><tr><th>Barang</th><th>Beli</th><th>Jual</th><th>Pakai</th><th>Sisa</th></tr></thead>
-      <tbody>{% for it in stock %}
-        <tr><td style="text-align:left">{{it.name}}</td><td>{{it.masuk}}</td><td>{{it.terjual}}</td><td>{{it.pakai}}</td><td><b>{{it.sisa_sistem}} {{it.unit}}</b></td></tr>
-      {% endfor %}</tbody>
-    </table>
-    <form method="post" action="/stok">
+    <form method="post" action="/stok" style="margin-bottom:14px">
       <div class="row">
         <select name="service_id">{% for it in stock %}<option value="{{it.id}}">{{it.name}}</option>{% endfor %}</select>
         <select name="aksi"><option value="MASUK">+ Beli / Restok</option><option value="PAKAI_LAUNDRY">- Pakai Gas Laundry</option></select>
       </div>
       <div class="row">
         <input type="number" step="0.1" name="qty" placeholder="Jumlah" required>
-        <input type="number" name="biaya" placeholder="Biaya Beli Rp (opsional)">
+        <input type="text" inputmode="numeric" name="biaya" oninput="fmtRibuan(this)" placeholder="Biaya Beli Rp (opsional)">
       </div>
       <button class="btn btn-green">Update Stok</button>
     </form>
+
+    <div style="border-top:1px dashed var(--border,#334155);padding-top:12px">
+      <div style="font-size:12.5px;font-weight:800;margin-bottom:6px">📋 Riwayat Log Stok Galon & Gas ({{stock_logs|length}})</div>
+      <form method="get" action="/" style="background:rgba(148,163,184,0.06);border:1px solid var(--border,#334155);border-radius:11px;padding:8px;margin-bottom:10px">
+        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:5px;align-items:center">
+          <input type="date" name="stk_start" value="{{stk_start}}" style="margin:0;padding:6px 7px;font-size:11.5px;border-radius:8px">
+          <input type="date" name="stk_end" value="{{stk_end}}" style="margin:0;padding:6px 7px;font-size:11.5px;border-radius:8px">
+          <button class="btn btn-sm" style="width:auto;margin:0;padding:6px 10px;font-size:11.5px">Filter</button>
+        </div>
+      </form>
+      <div style="display:flex;flex-direction:column;gap:6px;max-height:290px;overflow-y:auto">
+        {% for l in stock_logs %}
+        <div style="border:1px solid var(--border,#334155);border-radius:10px;padding:8px 10px;background:rgba(15,23,42,0.35);display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div style="text-align:left">
+            <div style="font-size:12px;font-weight:700">{{l.service_name}}</div>
+            <div style="font-size:11px;color:var(--muted)">{{l.created_at[:16]}} • {{l.note or '-'}} ({{l.recorded_by}})</div>
+          </div>
+          <div style="text-align:right;white-space:nowrap">
+            <span class="badge" style="background:{{'rgba(16,185,129,0.18)' if l.type=='MASUK' else 'rgba(245,158,11,0.18)'}};color:{{'#34d399' if l.type=='MASUK' else '#fbbf24'}};font-size:10px">{{l.type}}</span>
+            <div style="font-size:12px;font-weight:800;margin-top:2px">{{'+' if l.type=='MASUK' else '-'}}{{l.qty}} {{l.unit}}</div>
+          </div>
+        </div>
+        {% else %}
+        <div style="text-align:center;padding:14px;font-size:12px;color:var(--muted);border:1px dashed var(--border);border-radius:10px">Belum ada catatan stok pada periode ini.</div>
+        {% endfor %}
+      </div>
+    </div>
   </div>
   {% endif %}
 
@@ -142,7 +163,7 @@
       <input name="title" placeholder="Keterangan (misal: Beli Deterjen)" required>
       <div class="row">
         <select name="category"><option value="BAHAN_BAKU">Bahan Baku</option><option value="RESTOK_BARANG">Restok Barang</option><option value="OPERASIONAL">Operasional</option></select>
-        <input type="number" name="amount" placeholder="Nominal Rp" required>
+        <input type="text" inputmode="numeric" name="amount" oninput="fmtRibuan(this)" placeholder="Nominal Rp (cth: 10.000)" required>
       </div>
       <button class="btn btn-red">Simpan Pengeluaran</button>
     </form>
@@ -172,17 +193,38 @@
     {% for t in txs %}
     {% set lst = t.laundry_status or 'ANTREAN' %}
     {% set st_rank = 4 if lst=='SUDAH_DIAMBIL' else (3 if lst in ('SIAP_DIAMBIL','SELESAI') else (2 if lst=='PROSES' else 1)) %}
-    <div class="tx-item" style="display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px">
+    <div class="tx-item" style="display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px 12px 12px 14px;margin-bottom:12px;border-radius:14px;border:1px solid var(--border,#334155);border-left:4px solid {{'#10b981' if t.payment_status=='LUNAS' else '#f59e0b'}};background:{{'rgba(30,41,59,0.72)' if loop.index is odd else 'rgba(15,23,42,0.52)'}};box-shadow:0 4px 12px rgba(0,0,0,0.18)">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
         <div style="text-align:left;flex:1;min-width:0">
           <div style="font-size:13px;line-height:1.35"><b>{{t.invoice_code}}</b> • <b>{{t.customer_name}}</b></div>
-          <div style="font-size:12px;color:var(--muted);margin-top:2px">{{t.created_at[:10]}} • {{t.service_name}} ({{t.weight_or_qty}} {{t.unit}}) • <b>{{format_rupiah(t.total_amount)}}</b>
-            <span id="rack_badge_{{t.invoice_code}}" style="display:{{'inline-block' if t.rack_location else 'none'}};margin-left:4px;padding:1px 7px;border-radius:6px;background:rgba(59,130,246,0.16);color:#60a5fa;font-weight:700;font-size:11px">🗄️ {{t.rack_location or ''}}</span>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span>📅 {{t.created_at[:10]}}</span>
+            <span id="rack_badge_{{t.invoice_code}}" style="display:{{'inline-block' if t.rack_location else 'none'}};padding:1px 7px;border-radius:6px;background:rgba(59,130,246,0.16);color:#60a5fa;font-weight:700;font-size:10.5px">🗄️ {{t.rack_location or ''}}</span>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
           <span class="badge {{'badge-lunas' if t.payment_status=='LUNAS' else 'badge-pending'}}" style="white-space:nowrap">{{t.payment_status}}{% if t.payment_status=='LUNAS' %} ({{t.payment_method or 'CASH'}}){% endif %}</span>
           <a href="/struk/{{t.invoice_code}}?from_pelunasan=1" class="btn btn-sm btn-outline" style="width:auto;margin:0;padding:6px 9px" title="Cetak Ulang Struk">🖨️</a>
+        </div>
+      </div>
+
+      <div style="padding:8px 10px;border-radius:10px;background:rgba(148,163,184,0.08);border:1px solid rgba(148,163,184,0.18);font-size:12px;line-height:1.55">
+        {% if t.get('items') and t['items']|length > 0 %}
+          {% for it in t['items'] %}
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <span style="text-align:left;flex:1">• {{it.service_name}} <small style="color:var(--muted)">({{it.qty}} {{it.unit}})</small></span>
+            <b style="white-space:nowrap;font-size:11.5px">{{format_rupiah(it.subtotal)}}</b>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <span style="text-align:left;flex:1">• {{t.service_name}} <small style="color:var(--muted)">({{t.weight_or_qty}} {{t.unit}})</small></span>
+            <b style="white-space:nowrap;font-size:11.5px">{{format_rupiah(t.total_amount)}}</b>
+          </div>
+        {% endif %}
+        <div style="margin-top:5px;padding-top:5px;border-top:1px dashed rgba(148,163,184,0.25);display:flex;justify-content:space-between;align-items:center">
+          <span style="color:var(--muted);font-size:11.5px;font-weight:600">Total Tagihan</span>
+          <b style="font-size:13.5px;color:#38bdf8">{{format_rupiah(t.total_amount)}}</b>
         </div>
       </div>
 

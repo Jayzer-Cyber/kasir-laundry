@@ -228,7 +228,7 @@
                   <option value="RESTOK_BARANG" {{'selected' if e.category=='RESTOK_BARANG'}}>Restok</option>
                   <option value="OPERASIONAL" {{'selected' if e.category=='OPERASIONAL'}}>Operasional</option>
                 </select>
-                <input type="number" name="amount" value="{{e.amount|int}}" required style="width:80px;margin:0;padding:5px;font-size:12px">
+                <input type="text" inputmode="numeric" name="amount" value="{{'{:,}'.format(e.amount|int).replace(',','.')}}" oninput="let v=this.value.replace(/[^0-9]/g,'');this.value=v?parseInt(v,10).toLocaleString('id-ID'):''" required style="width:88px;margin:0;padding:5px;font-size:12px;font-weight:700;text-align:right">
                 <button class="btn btn-sm" style="padding:5px 8px">Simpan</button>
               </form>
             </td>
@@ -246,8 +246,37 @@
       </table>
     </div>
 
-    <div style="font-weight:bold;font-size:13px;margin:12px 0 6px 0">Riwayat Log Stok Galon & Gas ({{stock_logs|length}} Catatan)</div>
-    <div style="overflow-x:auto">
+        <div style="font-weight:bold;font-size:13px;margin:12px 0 6px 0">Riwayat Log Stok Galon & Gas ({{stock_logs|length}} Catatan)</div>
+    <div class="stok-combined-box">
+    <div style="font-weight:800;font-size:13px;margin:14px 0 8px 0;display:flex;align-items:center;gap:6px">⛽ Ringkasan Stok Galon & Gas</div>
+    <div style="overflow-x:auto;border:1px solid var(--border,#334155);border-radius:14px;background:rgba(15,23,42,0.45);margin-bottom:12px;box-shadow:0 6px 18px rgba(0,0,0,0.2)">
+      <table style="margin:0;border-collapse:collapse;width:100%">
+        <thead>
+          <tr style="background:linear-gradient(135deg,rgba(37,99,235,0.25),rgba(16,185,129,0.18))">
+            <th style="text-align:left;padding:9px 10px;font-size:11.5px">Barang</th>
+            <th style="padding:9px 6px;font-size:11.5px;color:#38bdf8">Beli</th>
+            <th style="padding:9px 6px;font-size:11.5px;color:#fbbf24">Jual</th>
+            <th style="padding:9px 6px;font-size:11.5px;color:#f87171">Pakai</th>
+            <th style="padding:9px 10px;font-size:11.5px;color:#34d399">Sisa</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for it in stock %}
+          <tr style="border-top:1px solid rgba(148,163,184,0.14)">
+            <td style="text-align:left;padding:8px 10px;font-size:12px;font-weight:700">{{it.name}}</td>
+            <td style="padding:8px 6px;font-size:12px;color:#7dd3fc;font-weight:700">{{it.masuk}}</td>
+            <td style="padding:8px 6px;font-size:12px;color:#fde68a;font-weight:700">{{it.terjual}}</td>
+            <td style="padding:8px 6px;font-size:12px;color:#fca5a5;font-weight:700">{{it.pakai}}</td>
+            <td style="padding:8px 10px"><span style="display:inline-block;padding:2px 8px;border-radius:999px;background:rgba(16,185,129,0.18);border:1px solid rgba(16,185,129,0.4);color:#34d399;font-size:11.5px;font-weight:800">{{it.sisa_sistem}} {{it.unit}}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+
+
+<div style="overflow-x:auto">
       <table>
         <thead><tr><th>Tgl / Barang</th><th>Jenis & Catatan</th><th>Edit Qty & Hapus</th></tr></thead>
         <tbody>
@@ -275,6 +304,7 @@
         </tbody>
       </table>
     </div>
+</div>
   </div>
 
   <div class="card" id="adminCtrlCucianCard">
