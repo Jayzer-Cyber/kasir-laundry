@@ -44,8 +44,41 @@ function bukaLinkUpdate(u){
     .then(t => { if(t !== "OK") window.open(u, "_blank"); })
     .catch(() => window.open(u, "_blank"));
 }
+function tampilPopupUpdate(verBaru, urlApk){
+  let m = document.getElementById("modernUpdateModal");
+  if(!m){
+    m = document.createElement("div");
+    m.id = "modernUpdateModal";
+    m.style.cssText = "display:none;position:fixed;inset:0;background:rgba(2,6,23,0.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:10090;align-items:center;justify-content:center;padding:18px;animation:fadeUpd .2s ease";
+    m.innerHTML = `
+      <style>@keyframes fadeUpd{from{opacity:0;transform:scale(0.95)}to{opacity:1;transform:scale(1)}}</style>
+      <div style="background:linear-gradient(165deg,#1e293b,#0f172a);color:#f8fafc;border:1px solid rgba(56,189,248,0.35);border-radius:26px;padding:24px 20px 20px;width:100%;max-width:360px;box-shadow:0 24px 60px rgba(0,0,0,0.7);text-align:center;position:relative">
+        <div style="width:66px;height:66px;border-radius:20px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:32px;background:linear-gradient(135deg,rgba(16,185,129,0.25),rgba(59,130,246,0.2));border:1px solid rgba(52,211,153,0.45);box-shadow:0 8px 20px rgba(16,185,129,0.2)">🚀</div>
+        <div style="display:inline-block;padding:3px 10px;border-radius:999px;background:rgba(16,185,129,0.18);border:1px solid rgba(16,185,129,0.4);color:#34d399;font-size:10.5px;font-weight:800;letter-spacing:0.6px;margin-bottom:8px">PEMBARUAN TERSEDIA</div>
+        <div style="font-size:18px;font-weight:900;margin-bottom:4px">Versi Baru v<span id="updNewVer"></span></div>
+        <div style="font-size:12.5px;color:#94a3b8;line-height:1.45;margin-bottom:16px">Pembaruan fitur & peningkatan performa Laundry Pro siap diunduh. Apakah Anda ingin mengunduhnya sekarang?</div>
+        <div style="background:rgba(15,23,42,0.75);border:1px solid rgba(148,163,184,0.2);border-radius:16px;padding:11px 14px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;font-size:12px">
+          <div style="text-align:left"><span style="color:#94a3b8;display:block;font-size:10.5px">Versi Saat Ini</span><b>{{version}}</b></div>
+          <span style="font-size:16px;color:#38bdf8">➔</span>
+          <div style="text-align:right"><span style="color:#34d399;display:block;font-size:10.5px">Versi Terbaru</span><b style="color:#34d399;font-size:13.5px">v<span id="updNewVer2"></span></b></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:10px">
+          <button type="button" id="updCancelBtn" style="padding:12px 10px;border-radius:14px;border:1px solid rgba(148,163,184,0.28);background:rgba(148,163,184,0.12);color:#e2e8f0;font-size:13px;font-weight:700;cursor:pointer">Nanti Saja</button>
+          <button type="button" id="updOkBtn" style="padding:12px 12px;border-radius:14px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(16,185,129,0.35)">⬇️ Unduh Sekarang</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(m);
+  }
+  document.getElementById("updNewVer").textContent = verBaru;
+  document.getElementById("updNewVer2").textContent = verBaru;
+  document.getElementById("updCancelBtn").onclick = () => { m.style.display = "none"; };
+  document.getElementById("updOkBtn").onclick = () => { m.style.display = "none"; bukaLinkUpdate(urlApk); };
+  m.style.display = "flex";
+}
+
 function cekUpdate(){
-  const btn = document.querySelector("button[onclick='cekUpdate()']");
+  const btn = document.querySelector("button[onclick*='cekUpdate']");
   if(btn){ btn.disabled = true; btn.innerHTML = "⏳ Memeriksa pembaruan..."; }
   fetch("/api/check-update")
     .then(r => r.json())
@@ -60,17 +93,14 @@ function cekUpdate(){
       }
       const ver = String(d.version || "").replace(/^v+/i, "");
       if(d.update){
-        box.innerHTML = "<div style='background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.45);border-radius:12px;padding:12px;font-size:12.5px'><div style='font-weight:800;color:#10b981;margin-bottom:6px'>🎉 Versi Baru v" + ver + " Tersedia!</div><button type='button' id='btnUnduhUpd' class='btn' style='background:#16a34a;color:#fff;font-size:13px;padding:10px 12px'>⬇️ Unduh APK v" + ver + " di Browser</button></div>";
-        const uBtn = document.getElementById("btnUnduhUpd");
-        if(uBtn) uBtn.onclick = () => bukaLinkUpdate(d.url);
-        bukaLinkUpdate(d.url);
+        box.innerHTML = "<div style='background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.4);border-radius:12px;padding:10px;font-size:12px'><span style='color:#34d399;font-weight:700'>✨ Versi Baru v" + ver + " Tersedia!</span></div>";
+        tampilPopupUpdate(ver, d.url);
       } else {
-        box.innerHTML = "<div style='background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.35);border-radius:12px;padding:10px;font-size:12.5px;color:#3b82f6;font-weight:700'>✅ Aplikasi sudah versi terbaru (v" + ver + ")</div>";
+        box.innerHTML = "<div style='background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.35);border-radius:12px;padding:10px;font-size:12px;color:#93c5fd'>✅ Aplikasi sudah menggunakan versi terbaru (<b>" + (d.version || "{{version}}") + "</b>).</div>";
       }
     })
     .catch(() => {
       if(btn){ btn.disabled = false; btn.innerHTML = "🔄 Cek Update Aplikasi"; }
-      alert("Gagal memeriksa update. Pastikan koneksi internet aktif.");
     });
 }
 </script></body></html>

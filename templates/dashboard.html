@@ -106,59 +106,7 @@
 
       {% if feature_opts and feature_opts.opt_cash_calc %}
       <input type="hidden" id="inpCashRcv" name="cash_received" value="0">
-      <div id="posCalcModal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.78);backdrop-filter:blur(4px);z-index:9999;align-items:flex-end;justify-content:center;padding:10px">
-        <div style="background:var(--card,#1e293b);color:var(--text,#f8fafc);border:1px solid var(--border,#334155);border-radius:22px;padding:16px;width:100%;max-width:420px;box-shadow:0 16px 40px rgba(0,0,0,0.45)">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-            <span style="font-size:14px;font-weight:800;color:#10b981">🧮 Kalkulator Pembayaran Tunai</span>
-            <button type="button" onclick="tutupPosCalc()" style="border:none;background:rgba(148,163,184,0.16);color:var(--text,#f8fafc);width:30px;height:30px;border-radius:50%;font-weight:700;cursor:pointer">✕</button>
-          </div>
-          <div style="background:rgba(15,23,42,0.55);border:1px solid var(--border,#334155);border-radius:14px;padding:12px;margin-bottom:10px">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--muted,#94a3b8);margin-bottom:4px">
-              <span>Total Tagihan</span>
-              <b id="posModalTotal" style="font-size:15px;color:var(--text,#f8fafc)">Rp 0</b>
-            </div>
-            <div style="margin:6px 0;padding:6px 0;border-top:1px dashed rgba(148,163,184,0.25);border-bottom:1px dashed rgba(148,163,184,0.25)">
-              <div id="posModalExpr" style="display:none;text-align:right;font-size:11.5px;font-weight:700;color:#fbbf24;margin-bottom:2px"></div>
-              <div style="display:flex;justify-content:space-between;align-items:baseline">
-                <span style="font-size:12px;color:var(--muted,#94a3b8)">Uang Diterima</span>
-                <span id="posModalRcv" style="font-size:26px;font-weight:900;color:#38bdf8">Rp 0</span>
-              </div>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
-              <span style="font-size:13px;font-weight:700">Kembalian</span>
-              <b id="posModalChange" style="font-size:19px;font-weight:900;color:#10b981">Rp 0</b>
-            </div>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:8px">
-            <button type="button" onclick="posQuickCash('pas')" style="padding:8px 2px;border-radius:9px;border:1px solid rgba(16,185,129,0.5);background:rgba(16,185,129,0.18);color:#34d399;font-size:11px;font-weight:800">Pas</button>
-            <button type="button" onclick="posQuickCash(10000)" style="padding:8px 2px;border-radius:9px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.1);color:inherit;font-size:11px;font-weight:700">10rb</button>
-            <button type="button" onclick="posQuickCash(20000)" style="padding:8px 2px;border-radius:9px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.1);color:inherit;font-size:11px;font-weight:700">20rb</button>
-            <button type="button" onclick="posQuickCash(50000)" style="padding:8px 2px;border-radius:9px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.1);color:inherit;font-size:11px;font-weight:700">50rb</button>
-            <button type="button" onclick="posQuickCash(100000)" style="padding:8px 2px;border-radius:9px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.1);color:inherit;font-size:11px;font-weight:700">100rb</button>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px">
-            <button type="button" onclick="posKey('1')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:20px;font-weight:800">1</button>
-            <button type="button" onclick="posKey('2')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:20px;font-weight:800">2</button>
-            <button type="button" onclick="posKey('3')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:20px;font-weight:800">3</button>
-            <button type="button" onclick="posKey('4')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:20px;font-weight:800">4</button>
-            <button type="button" onclick="posKey('5')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:20px;font-weight:800">5</button>
-            <button type="button" onclick="posKey('6')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:20px;font-weight:800">6</button>
-            <button type="button" onclick="posKey('7')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:20px;font-weight:800">7</button>
-            <button type="button" onclick="posKey('8')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:20px;font-weight:800">8</button>
-            <button type="button" onclick="posKey('9')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:20px;font-weight:800">9</button>
-            <button type="button" onclick="posKey('C')" style="padding:14px 0;border-radius:12px;border:1px solid rgba(239,68,68,0.4);background:rgba(239,68,68,0.15);color:#f87171;font-size:18px;font-weight:800">C</button>
-            <button type="button" onclick="posKey('0')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:20px;font-weight:800">0</button>
-            <button type="button" onclick="posKey('000')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:18px;font-weight:800">000</button>
-          </div>
-          <div style="display:flex;gap:6px">
-            <button type="button" onclick="posKey('PLUS')" class="btn btn-outline" style="flex:0.32;margin:0;padding:12px;font-size:18px;font-weight:900;color:#38bdf8">+</button>
-            <button type="button" onclick="posKey('EQ')" class="btn btn-outline" style="flex:0.32;margin:0;padding:12px;font-size:18px;font-weight:900;color:#fbbf24">=</button>
-            <button type="button" onclick="posKey('DEL')" class="btn btn-outline" style="flex:0.36;margin:0;padding:12px">⌫</button>
-            <button type="button" onclick="konfirmasiPosCalc()" class="btn btn-green" style="flex:1;margin:0;padding:12px;font-size:13.5px;font-weight:800">✅ Simpan & Cetak</button>
-          </div>
-        </div>
-      </div>
-      {% endif %}
+            {% endif %}
       <button class="btn">Simpan & Cetak Struk</button>
     </form>
   </div>
@@ -438,7 +386,7 @@ function handleTxSubmit(ev){
   if(POS_CONFIRMED){ ['inpDiscount','inpDelivery','inpCashRcv'].forEach(id=>{ const el = document.getElementById(id); if(el) el.value = parseRibuan(el.value); }); return true; }
   ev.preventDefault();
   const modal = document.getElementById("posCalcModal"), st = (document.getElementById("selPayStatus")||{}).value, pm = (document.getElementById("selPayMethod")||{}).value;
-  if(modal && st === "LUNAS" && pm === "CASH"){ POS_BASE_AMT = 0; POS_RAW_DIGITS = ""; POS_PLUS_MODE = false; updatePosCalcView(); modal.style.display = "flex"; return false; }
+  if(modal && st === "LUNAS" && pm === "CASH"){ _calcTargetMode = "NEW_TX"; hitungTotal(); POS_BASE_AMT = 0; POS_RAW_DIGITS = ""; POS_PLUS_MODE = false; updatePosCalcView(); modal.style.display = "flex"; return false; }
   const isLunas = (st === "LUNAS");
   const qb=document.getElementById("ccmQrisBox"),qw=document.getElementById("ccmQrisRefWrap"),qi=document.getElementById("ccmQrisRefInput"),qe=document.getElementById("ccmQrisErr"),hq=document.getElementById("inpQrisRef");
   if(hq)hq.value="";if(qi)qi.value="";if(qe)qe.style.display="none";
@@ -523,6 +471,15 @@ function updatePosCalcView(){
   else { chgEl.innerText = "Rp " + (rcv - CURRENT_GRAND_TOTAL).toLocaleString("id-ID"); chgEl.style.color = "#10b981"; }
 }
 function konfirmasiPosCalc(){
+  if(_calcTargetMode === "LUNASI" && _fL){
+    const modal = document.getElementById("posCalcModal");
+    if(modal) modal.style.display = "none";
+    _calcTargetMode = "NEW_TX";
+    hitungTotal();
+    sessionStorage.setItem("force_refresh_pelunasan", "1");
+    _fL.submit();
+    return;
+  }
   const rcv = getPosTotal();
   if(rcv > 0 && rcv < CURRENT_GRAND_TOTAL){
     showCustomDialog({ icon:"⚠️", tone:"danger", title:"Uang Tunai Kurang", subtitle:"Nominal uang diterima lebih kecil dari total tagihan", rows:[{label:"Total Tagihan",value:"Rp "+CURRENT_GRAND_TOTAL.toLocaleString("id-ID")},{label:"Uang Diterima",value:"Rp "+rcv.toLocaleString("id-ID"),color:"#fbbf24"},{label:"Kekurangan",value:"Rp "+(CURRENT_GRAND_TOTAL-rcv).toLocaleString("id-ID"),color:"#ef4444",large:true}], okText:"Perbaiki Nominal", alertOnly:true });
@@ -964,15 +921,85 @@ const savedTab = sessionStorage.getItem("kasir_active_tab");
         </div>
       </div>
       <style>@keyframes fadeInModal{from{opacity:0;transform:scale(0.96)}to{opacity:1;transform:scale(1)}}</style>
-<div id="mLunasi" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.75);backdrop-filter:blur(4px);z-index:9999;align-items:center;justify-content:center;padding:16px"><div style="background:var(--card,#1e293b);color:var(--text,#f8fafc);border:1px solid rgba(148,163,184,0.25);width:100%;max-width:360px;border-radius:18px;padding:18px;box-shadow:0 16px 36px rgba(0,0,0,.45)"><div style="font-size:16px;font-weight:800;margin-bottom:4px">💰 Konfirmasi Pelunasan</div><p style="font-size:12.5px;color:var(--muted,#94a3b8);margin:0 0 10px">Yakin ingin melunasi nota ini?</p><div style="background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.18);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.65;margin-bottom:12px"><div>No. Nota : <b id="klInv">-</b></div><div>Pelanggan : <b id="klName">-</b></div><div>Total : <b id="klTotal" style="color:#34d399">-</b></div><div>Metode : <b id="klMethod">-</b></div></div><div id="lunasiQrisBox" style="display:none;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.45);border-radius:12px;padding:10px 12px;margin-bottom:12px"><div style="font-size:11.5px;font-weight:800;color:#fbbf24;margin-bottom:3px">⚠️ VERIFIKASI PEMBAYARAN QRIS</div><div style="font-size:11px;color:#fde68a;line-height:1.35">Pastikan status di HP pelanggan sudah <b>BERHASIL</b> dan nominal sesuai.</div><div id="lunasiQrisRefWrap" style="display:none;margin-top:8px"><label style="display:block;font-size:11px;font-weight:700;margin-bottom:4px">4 Digit Terakhir No. Referensi / RRN:</label><input type="text" id="lunasiQrisRefInput" inputmode="numeric" maxlength="8" placeholder="Contoh: 4821" oninput="this.value=this.value.replace(/[^0-9A-Za-z]/g,'').toUpperCase();document.getElementById('lunasiQrisErr').style.display='none'" style="margin:0;padding:7px 9px;font-size:13.5px;font-weight:800;letter-spacing:1.5px;text-align:center"><div id="lunasiQrisErr" style="display:none;color:#f87171;font-size:11px;font-weight:700;margin-top:4px">⚠️ Wajib isi minimal 4 digit terakhir No. Referensi QRIS!</div></div></div><div style="display:flex;gap:8px"><button type="button" onclick="tutupLunasi()" class="btn btn-outline" style="flex:1;margin:0">Batal</button><button type="button" onclick="prosesLunasi()" class="btn btn-green" style="flex:1;margin:0">✅ Ya, Lunasi</button></div></div></div>
+<div id="posCalcModal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.78);backdrop-filter:blur(4px);z-index:9999;align-items:flex-end;justify-content:center;padding:10px">
+        <div style="background:var(--card,#1e293b);color:var(--text,#f8fafc);border:1px solid var(--border,#334155);border-radius:22px;padding:16px;width:100%;max-width:420px;box-shadow:0 16px 40px rgba(0,0,0,0.45)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <span style="font-size:14px;font-weight:800;color:#10b981">🧮 Kalkulator Pembayaran Tunai</span>
+            <button type="button" onclick="tutupPosCalc()" style="border:none;background:rgba(148,163,184,0.16);color:var(--text,#f8fafc);width:30px;height:30px;border-radius:50%;font-weight:700;cursor:pointer">✕</button>
+          </div>
+          <div style="background:rgba(15,23,42,0.55);border:1px solid var(--border,#334155);border-radius:14px;padding:12px;margin-bottom:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--muted,#94a3b8);margin-bottom:4px">
+              <span>Total Tagihan</span>
+              <b id="posModalTotal" style="font-size:15px;color:var(--text,#f8fafc)">Rp 0</b>
+            </div>
+            <div style="margin:6px 0;padding:6px 0;border-top:1px dashed rgba(148,163,184,0.25);border-bottom:1px dashed rgba(148,163,184,0.25)">
+              <div id="posModalExpr" style="display:none;text-align:right;font-size:11.5px;font-weight:700;color:#fbbf24;margin-bottom:2px"></div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline">
+                <span style="font-size:12px;color:var(--muted,#94a3b8)">Uang Diterima</span>
+                <span id="posModalRcv" style="font-size:26px;font-weight:900;color:#38bdf8">Rp 0</span>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+              <span style="font-size:13px;font-weight:700">Kembalian</span>
+              <b id="posModalChange" style="font-size:19px;font-weight:900;color:#10b981">Rp 0</b>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:8px">
+            <button type="button" onclick="posQuickCash('pas')" style="padding:8px 2px;border-radius:9px;border:1px solid rgba(16,185,129,0.5);background:rgba(16,185,129,0.18);color:#34d399;font-size:11px;font-weight:800">Pas</button>
+            <button type="button" onclick="posQuickCash(10000)" style="padding:8px 2px;border-radius:9px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.1);color:inherit;font-size:11px;font-weight:700">10rb</button>
+            <button type="button" onclick="posQuickCash(20000)" style="padding:8px 2px;border-radius:9px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.1);color:inherit;font-size:11px;font-weight:700">20rb</button>
+            <button type="button" onclick="posQuickCash(50000)" style="padding:8px 2px;border-radius:9px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.1);color:inherit;font-size:11px;font-weight:700">50rb</button>
+            <button type="button" onclick="posQuickCash(100000)" style="padding:8px 2px;border-radius:9px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.1);color:inherit;font-size:11px;font-weight:700">100rb</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px">
+            <button type="button" onclick="posKey('1')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:20px;font-weight:800">1</button>
+            <button type="button" onclick="posKey('2')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:20px;font-weight:800">2</button>
+            <button type="button" onclick="posKey('3')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:20px;font-weight:800">3</button>
+            <button type="button" onclick="posKey('4')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:20px;font-weight:800">4</button>
+            <button type="button" onclick="posKey('5')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:20px;font-weight:800">5</button>
+            <button type="button" onclick="posKey('6')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:20px;font-weight:800">6</button>
+            <button type="button" onclick="posKey('7')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:20px;font-weight:800">7</button>
+            <button type="button" onclick="posKey('8')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:20px;font-weight:800">8</button>
+            <button type="button" onclick="posKey('9')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:20px;font-weight:800">9</button>
+            <button type="button" onclick="posKey('C')" style="padding:14px 0;border-radius:12px;border:1px solid rgba(239,68,68,0.4);background:rgba(239,68,68,0.15);color:#f87171;font-size:18px;font-weight:800">C</button>
+            <button type="button" onclick="posKey('0')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:20px;font-weight:800">0</button>
+            <button type="button" onclick="posKey('000')" style="padding:14px 0;border-radius:12px;border:1px solid var(--border,#334155);background:rgba(148,163,184,0.12);color:inherit;font-size:18px;font-weight:800">000</button>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button type="button" onclick="posKey('PLUS')" class="btn btn-outline" style="flex:0.32;margin:0;padding:12px;font-size:18px;font-weight:900;color:#38bdf8">+</button>
+            <button type="button" onclick="posKey('EQ')" class="btn btn-outline" style="flex:0.32;margin:0;padding:12px;font-size:18px;font-weight:900;color:#fbbf24">=</button>
+            <button type="button" onclick="posKey('DEL')" class="btn btn-outline" style="flex:0.36;margin:0;padding:12px">⌫</button>
+            <button type="button" onclick="konfirmasiPosCalc()" class="btn btn-green" style="flex:1;margin:0;padding:12px;font-size:13.5px;font-weight:800">✅ Simpan & Cetak</button>
+          </div>
+        </div>
+      </div>
+
+<div id="mLunasi" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.78);backdrop-filter:blur(4px);z-index:10060;align-items:center;justify-content:center;padding:16px">
+  <div style="background:var(--card,#1e293b);color:var(--text,#f8fafc);border:1px solid rgba(148,163,184,0.25);width:100%;max-width:365px;border-radius:20px;padding:18px;box-shadow:0 18px 40px rgba(0,0,0,.5)">
+    <div style="font-size:16px;font-weight:800;margin-bottom:4px">💰 Konfirmasi Pelunasan</div>
+    <p style="font-size:12.5px;color:var(--muted,#94a3b8);margin:0 0 10px">Yakin ingin melunasi nota ini?</p>
+    <div style="background:rgba(15,23,42,0.6);border:1px solid rgba(148,163,184,0.18);border-radius:13px;padding:10px 12px;font-size:12.5px;line-height:1.65;margin-bottom:12px">
+      <div>No. Nota : <b id="klInv">-</b></div>
+      <div>Pelanggan : <b id="klName">-</b></div>
+      <div>Total : <b id="klTotal" style="color:#34d399;font-size:14px">-</b></div>
+      <div>Metode : <b id="klMethod">-</b></div>
+    </div>
+    <div id="lunasiQrisBox" style="display:none;background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.5);border-radius:13px;padding:10px 12px;margin-bottom:12px">
+      <div style="font-size:11.5px;font-weight:800;color:#fbbf24;margin-bottom:3px">⚠️ VERIFIKASI PEMBAYARAN QRIS</div>
+      <div style="font-size:11px;color:#fde68a;line-height:1.35">Cek langsung layar HP pelanggan! Pastikan status sudah <b>BERHASIL</b> dan nominal Rp sesuai.</div>
+      <div id="lunasiQrisRefWrap" style="display:none;margin-top:8px">
+        <label style="display:block;font-size:11px;font-weight:700;color:#f8fafc;margin-bottom:4px">4 Digit Terakhir No. Referensi / RRN:</label>
+        <input type="text" id="lunasiQrisRefInput" inputmode="numeric" maxlength="8" placeholder="Contoh: 4821" oninput="this.value=this.value.replace(/[^0-9A-Za-z]/g,'').toUpperCase();document.getElementById('lunasiQrisErr').style.display='none'" style="margin:0;padding:8px 10px;font-size:14px;font-weight:800;letter-spacing:1.5px;text-align:center;border:1px solid rgba(245,158,11,0.55);background:rgba(15,23,42,0.85);color:#fff">
+        <div id="lunasiQrisErr" style="display:none;color:#f87171;font-size:11px;font-weight:700;margin-top:4px">⚠️ Wajib isi minimal 4 digit terakhir No. Referensi QRIS!</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button type="button" onclick="tutupLunasi()" class="btn btn-outline" style="flex:1;margin:0">Batal</button>
+      <button type="button" onclick="prosesLunasi()" class="btn btn-green" style="flex:1.2;margin:0">✅ Ya, Lunasi</button>
+    </div>
+  </div>
+</div>
 <script>
-const QRIS_VERIFY_MODE = "{{ (feature_opts.get('qris_verify_mode', 'off') if feature_opts else 'off') }}";
-let _fL=null;
-function konfirmasiLunasi(b){const f=b.closest("form");_fL=f;const m=f.querySelector("select[name=payment_method]");const pm=m?m.value:"CASH";document.getElementById("klInv").textContent=f.dataset.inv;document.getElementById("klName").textContent=f.dataset.name;document.getElementById("klTotal").textContent=f.dataset.total;document.getElementById("klMethod").textContent=pm;const qb=document.getElementById("lunasiQrisBox"),qw=document.getElementById("lunasiQrisRefWrap"),qi=document.getElementById("lunasiQrisRefInput"),qe=document.getElementById("lunasiQrisErr");if(qi)qi.value="";if(qe)qe.style.display="none";if(pm==="QRIS"&&QRIS_VERIFY_MODE!=="off"){if(qb)qb.style.display="block";if(qw)qw.style.display=(QRIS_VERIFY_MODE==="warn_and_ref")?"block":"none";}else{if(qb)qb.style.display="none";if(qw)qw.style.display="none";}document.getElementById("mLunasi").style.display="flex";}
-function tutupLunasi(){document.getElementById("mLunasi").style.display="none";_fL=null;}
-function prosesLunasi(){if(!_fL)return;const m=_fL.querySelector("select[name=payment_method]");const pm=m?m.value:"CASH";if(pm==="QRIS"&&QRIS_VERIFY_MODE==="warn_and_ref"){const v=(document.getElementById("lunasiQrisRefInput").value||"").trim();if(v.length<4){document.getElementById("lunasiQrisErr").style.display="block";document.getElementById("lunasiQrisRefInput").focus();return;}const h=_fL.querySelector("input[name=qris_ref]");if(h)h.value=v;}sessionStorage.setItem("force_refresh_pelunasan","1");_fL.submit();}
-window.addEventListener("pageshow",function(e){if(e.persisted){window.location.reload();}});
-</script><script>
 (function(){
   const items = Array.from(document.querySelectorAll(".tx-item"));
   if (items.length <= 10) return;
@@ -1130,5 +1157,121 @@ document.addEventListener("DOMContentLoaded", function(){
     });
   });
 });
+</script>
+<script>
+(function(){
+  const qMode = "{{ (feature_opts.get('qris_verify_mode', 'off') if feature_opts else 'off') }}";
+  let formLunasiAktif = null;
+  let modeKalkulator = "NEW_TX";
+
+  function angkaSaja(txt){
+    const g = String(txt || "").replace(/[^0-9]/g, "");
+    return g ? parseInt(g, 10) : 0;
+  }
+
+  window.konfirmasiLunasi = function(btn){
+    const f = btn.closest("form");
+    if(!f) return;
+    formLunasiAktif = f;
+    const selPm = f.querySelector("select[name=payment_method]");
+    const pm = selPm ? selPm.value : "CASH";
+    const posModal = document.getElementById("posCalcModal");
+
+    if(pm === "CASH" && posModal){
+      modeKalkulator = "LUNASI";
+      POS_BASE_AMT = 0; POS_RAW_DIGITS = ""; POS_PLUS_MODE = false;
+      CURRENT_GRAND_TOTAL = angkaSaja(f.dataset.total);
+      updatePosCalcView();
+      posModal.style.display = "flex";
+      return;
+    }
+
+    document.getElementById("klInv").textContent = f.dataset.inv || "-";
+    document.getElementById("klName").textContent = f.dataset.name || "-";
+    document.getElementById("klTotal").textContent = f.dataset.total || "-";
+    document.getElementById("klMethod").textContent = pm;
+
+    const qb = document.getElementById("lunasiQrisBox");
+    const qw = document.getElementById("lunasiQrisRefWrap");
+    const qi = document.getElementById("lunasiQrisRefInput");
+    const qe = document.getElementById("lunasiQrisErr");
+    if(qi) qi.value = "";
+    if(qe) qe.style.display = "none";
+
+    if(pm === "QRIS" && qMode !== "off"){
+      if(qb) qb.style.display = "block";
+      if(qw) qw.style.display = (qMode === "warn_and_ref") ? "block" : "none";
+    } else {
+      if(qb) qb.style.display = "none";
+      if(qw) qw.style.display = "none";
+    }
+    document.getElementById("mLunasi").style.display = "flex";
+  };
+
+  window.tutupLunasi = function(){
+    const m = document.getElementById("mLunasi");
+    if(m) m.style.display = "none";
+    formLunasiAktif = null;
+  };
+
+  window.prosesLunasi = function(){
+    if(!formLunasiAktif) return;
+    const selPm = formLunasiAktif.querySelector("select[name=payment_method]");
+    const pm = selPm ? selPm.value : "CASH";
+    if(pm === "QRIS" && qMode === "warn_and_ref"){
+      const v = (document.getElementById("lunasiQrisRefInput").value || "").trim();
+      if(v.length < 4){
+        document.getElementById("lunasiQrisErr").style.display = "block";
+        document.getElementById("lunasiQrisRefInput").focus();
+        return;
+      }
+      const hid = formLunasiAktif.querySelector("input[name=qris_ref]");
+      if(hid) hid.value = v;
+    }
+    sessionStorage.setItem("force_refresh_pelunasan", "1");
+    formLunasiAktif.submit();
+  };
+
+  const origKpc = window.konfirmasiPosCalc;
+  window.konfirmasiPosCalc = function(){
+    if(modeKalkulator === "LUNASI" && formLunasiAktif){
+      const modal = document.getElementById("posCalcModal");
+      if(modal) modal.style.display = "none";
+      modeKalkulator = "NEW_TX";
+      if(typeof hitungTotal === "function") hitungTotal();
+      sessionStorage.setItem("force_refresh_pelunasan", "1");
+      formLunasiAktif.submit();
+      return;
+    }
+    if(typeof origKpc === "function") origKpc();
+  };
+
+  function bersihFormBaru(){
+    const f = document.getElementById("formTransaksiBaru");
+    if(!f) return;
+    if(typeof POS_CONFIRMED !== "undefined") POS_CONFIRMED = false;
+    f.reset();
+    const list = document.getElementById("itemList");
+    if(list){
+      while(list.children.length > 1) list.lastElementChild.remove();
+      const r1 = list.firstElementChild;
+      if(r1){
+        const s = r1.querySelector(".srv-select"); if(s) s.selectedIndex = 0;
+        const q = r1.querySelector(".qty-input"); if(q) q.value = "1";
+      }
+    }
+    ["inpDiscount","inpDelivery","inpCashRcv","inpQrisRef"].forEach(id => {
+      const el = document.getElementById(id);
+      if(el) el.value = (id === "inpCashRcv") ? "0" : "";
+    });
+    if(typeof hitungTotal === "function") hitungTotal();
+  }
+
+  window.addEventListener("pageshow", function(e){
+    bersihFormBaru();
+    if(e.persisted) window.location.reload();
+  });
+  bersihFormBaru();
+})();
 </script>
 </body></html>
