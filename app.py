@@ -567,9 +567,15 @@ def _create_encrypted_backup_file(prefix="Backup_LaundryPro"):
     with open(raw_tmp, "rb") as rf: enc = backup_crypto.encrypt_bytes(rf.read())
     if os.path.exists(raw_tmp): os.remove(raw_tmp)
     with open(out_path, "wb") as ef: ef.write(enc)
-    for f in sorted(glob.glob(os.path.join(database.DB_DIR, "*.lpb")), key=os.path.getmtime, reverse=True)[3:]:
-        try: os.remove(f)
-        except Exception: pass
+    for pfx in ("Backup_LaundryPro", "PreRestore_Safety"):
+        for d_rot in (database.DB_DIR, "/storage/emulated/0/Download/LaundryPro_Backup"):
+            try:
+                files = sorted(glob.glob(os.path.join(d_rot, f"{pfx}_*.lpb")), key=os.path.getmtime, reverse=True)
+                for old_f in files[2:]:
+                    try: os.remove(old_f)
+                    except Exception: pass
+            except Exception:
+                pass
     for d_scan in ("/storage/emulated/0/Download", "/storage/emulated/0/Download/LaundryPro_Backup"):
         try:
             if os.path.isdir(d_scan):
