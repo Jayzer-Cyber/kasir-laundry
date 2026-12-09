@@ -29,6 +29,119 @@ def _get_current_license_rows():
     except Exception:
         return []
 
+def _smart_merge_from_sqlite(src_db_path):
+    _create_encrypted_backup_file(prefix="PreRestore_Safety")
+    dst = database.get_connection()
+    src = sqlite3.connect(src_db_path)
+    src.row_factory = sqlite3.Row
+    added_tx, updated_tx = 0, 0
+    try:
+        cust_map = {}
+        for r in dst.execute("SELECT id, name, COALESCE(phone,'') AS phone FROM customers").fetchall():
+            cust_map[(r["name"].strip().lower(), r["phone"].strip())] = r["id"]
+        for r in src.execute("SELECT * FROM customers").fetchall():
+            key = ((r["name"] or "").strip().lower(), (r["phone"] or "").strip())
+            if key not in cust_map:
+                cur = dst.execute("INSERT INTO customers (name, phone, address) VALUES (?, ?, ?)",
+                                  (r["name"], r["phone"] or "", r["address"] if "address" in r.keys() else ""))
+                cust_map[key] = cur.lastrowid
+
+        srv_map = {}
+        for r in dst.execute("SELECT id, name FROM services").fetchall():
+            srv_map[r["name"].strip().lower()] = r["id"]
+        for r in src.execute("SELECT * FROM services").fetchall():
+            skey = (r["name"] or "").strip().lower()
+            if skey not in srv_map:
+                cur = dst.execute("INSERT INTO services (name, category, price, unit, stock) VALUES (?, ?, ?, ?, ?)",
+                                  (r["name"], r["category"], r["price"], r["unit"], r["stock"] if "stock" in r.keys() else 0))
+                srv_map[skey] = cur.lastrowid
+
+        src_cust_to_dst = {}
+        for r in src.execute("SELECT id, name, COALESCE(phone,'') AS phone FROM customers").fetchall():
+            src_cust_to_dst[r["id"]] = cust_map.get(((r["name"] or "").strip().lower(), (r["phone"] or "").strip()), 1)
+        src_srv_to_dst = {}
+        for r in src.execute("SELECT id, name FROM services").fetchall():
+            src_srv_to_dst[r["id"]] = srv_map.get((r["name"] or "").strip().lower(), 1)
+
+        existing_invs = {r["invoice_code"]: dict(r) for r in dst.execute("SELECT * FROM transactions").fetchall()}
+        for t in src.execute("SELECT * FROM transactions").fetchall():
+            td = dict(t)
+            inv = td["invoice_code"]
+            new_cid = src_cust_to_dst.get(td["customer_id"], 1)
+            new_sid = src_srv_to_dst.get(td["service_id"], 1)
+            if inv not in existing_invs:
+                dst.execute("""
+                    INSERT INTO transactions (
+                        invoice_code, customer_id, service_id, weight_or_qty, total_amount,
+                        payment_status, laundry_status, created_at, paid_at, payment_method,
+                        pickup_date, receipt_note, discount_amount, delivery_fee, cash_received,
+                        rack_location, qris_ref
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    inv, new_cid, new_sid, td.get("weight_or_qty", 1), td.get("total_amount", 0),
+                    td.get("payment_status", "BELUM_LUNAS"), td.get("laundry_status", "ANTREAN"),
+                    td.get("created_at"), td.get("paid_at"), td.get("payment_method", "CASH"),
+                    td.get("pickup_date"), td.get("receipt_note", ""), td.get("discount_amount", 0),
+                    td.get("delivery_fee", 0), td.get("cash_received", 0),
+                    td.get("rack_location", ""), td.get("qris_ref", "")
+                ))
+                for it in src.execute("SELECT * FROM transaction_items WHERE invoice_code = ?", (inv,)).fetchall():
+                    itd = dict(it)
+                    dst.execute("INSERT INTO transaction_items (invoice_code, service_id, qty, price, subtotal, note) VALUES (?, ?, ?, ?, ?, ?)",
+                                (inv, src_srv_to_dst.get(itd["service_id"], new_sid), itd.get("qty", 1), itd.get("price", 0), itd.get("subtotal", 0), itd.get("note", "")))
+                added_tx += 1
+            else:
+                cur_tx = existing_invs[inv]
+                final_pay = "LUNAS" if (cur_tx.get("payment_status") == "LUNAS" or td.get("payment_status") == "LUNAS") else "BELUM_LUNAS"
+                final_paid_at = cur_tx.get("paid_at") or td.get("paid_at")
+                final_pm = cur_tx.get("payment_method") if cur_tx.get("payment_status") == "LUNAS" else td.get("payment_method", "CASH")
+                dst.execute("""
+                    UPDATE transactions SET
+                        service_id = ?, weight_or_qty = ?, total_amount = ?,
+                        payment_status = ?, paid_at = ?, payment_method = ?,
+                        laundry_status = ?, discount_amount = ?, delivery_fee = ?, qris_ref = ?
+                    WHERE invoice_code = ?
+                """, (
+                    new_sid, td.get("weight_or_qty", cur_tx.get("weight_or_qty", 1)),
+                    td.get("total_amount", cur_tx.get("total_amount", 0)),
+                    final_pay, final_paid_at, final_pm,
+                    td.get("laundry_status", cur_tx.get("laundry_status", "ANTREAN")),
+                    td.get("discount_amount", 0), td.get("delivery_fee", 0),
+                    td.get("qris_ref") or cur_tx.get("qris_ref", ""), inv
+                ))
+                src_items = src.execute("SELECT * FROM transaction_items WHERE invoice_code = ?", (inv,)).fetchall()
+                if src_items:
+                    dst.execute("DELETE FROM transaction_items WHERE invoice_code = ?", (inv,))
+                    for it in src_items:
+                        itd = dict(it)
+                        dst.execute("INSERT INTO transaction_items (invoice_code, service_id, qty, price, subtotal, note) VALUES (?, ?, ?, ?, ?, ?)",
+                                    (inv, src_srv_to_dst.get(itd["service_id"], new_sid), itd.get("qty", 1), itd.get("price", 0), itd.get("subtotal", 0), itd.get("note", "")))
+                updated_tx += 1
+
+        exp_keys = {(r["created_at"], r["title"], float(r["amount"])) for r in dst.execute("SELECT created_at, title, amount FROM expenses").fetchall()}
+        for e in src.execute("SELECT * FROM expenses").fetchall():
+            ed = dict(e)
+            ek = (ed["created_at"], ed["title"], float(ed["amount"]))
+            if ek not in exp_keys:
+                dst.execute("INSERT INTO expenses (title, category, amount, created_at, recorded_by) VALUES (?, ?, ?, ?, ?)",
+                            (ed["title"], ed["category"], ed["amount"], ed["created_at"], ed.get("recorded_by", "admin")))
+                exp_keys.add(ek)
+
+        stk_keys = {(r["created_at"], r["type"], float(r["qty"]), r["note"] or "") for r in dst.execute("SELECT created_at, type, qty, note FROM stock_logs").fetchall()}
+        for l in src.execute("SELECT * FROM stock_logs").fetchall():
+            ld = dict(l)
+            sk = (ld["created_at"], ld["type"], float(ld["qty"]), ld.get("note") or "")
+            if sk not in stk_keys:
+                dst.execute("INSERT INTO stock_logs (service_id, type, qty, note, created_at, recorded_by) VALUES (?, ?, ?, ?, ?, ?)",
+                            (src_srv_to_dst.get(ld["service_id"], 1), ld["type"], ld["qty"], ld.get("note", ""), ld["created_at"], ld.get("recorded_by", "admin")))
+                stk_keys.add(sk)
+
+        dst.commit()
+        return added_tx, updated_tx
+    finally:
+        src.close()
+        dst.close()
+
 def _restore_license_rows(rows):
     if not rows:
         return
@@ -537,18 +650,15 @@ def kasir_restore_latest_wa():
         if "users" not in tbl or "transactions" not in tbl:
             os.remove(tmp)
             return jsonify({"ok": False, "msg": "Format file backup tidak valid!"}), 400
-        _lic_keep = _get_current_license_rows()
-        shutil.copy2(tmp, database.DB_PATH)
+        added_tx, updated_tx = _smart_merge_from_sqlite(tmp)
         os.remove(tmp)
-        database.init_db(); database.init_settings(); database.init_stock()
-        _restore_license_rows(_lic_keep)
         deleted = False
         try:
             os.remove(item["path"])
             deleted = True
         except Exception:
             pass
-        msg_ok = f"Data berhasil dipulihkan dari {item['name']}" + (" & file backup otomatis dihapus!" if deleted else "!")
+        msg_ok = f"Berhasil gabung {item['name']} (+{added_tx} baru, {updated_tx} diperbarui, transaksi hari ini tetap aman)" + (" & file dihapus!" if deleted else "!")
         flash(msg_ok, "success")
         return jsonify({"ok": True, "name": item["name"]})
     except Exception as e:
