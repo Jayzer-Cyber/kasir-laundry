@@ -1,0 +1,131 @@
+================================================================================
+              LAUNDRY PRO (v2.3.16) - APLIKASI KASIR & MANAJEMEN LAUNDRY
+          Solusi Kasir Offline Mandiri, Anti-Hilang Data & Kontrol Penuh Owner
+================================================================================
+
+1. KEUNGGULAN UTAMA APLIKASI
+--------------------------------------------------------------------------------
+[1] 100% OFFLINE & MANDIRI TANPA BIAYA LANGGANAN BULANAN
+    - Aplikasi berjalan penuh secara lokal di perangkat Android tanpa bergantung
+      pada koneksi internet maupun server cloud berbayar.
+    - Transaksi tetap lancar meski sinyal terputus atau kuota internet habis,
+      dan bebas dari biaya sewa bulanan/tahunan yang membebani operasional.
+
+[2] KEAMANAN DATA BERLAPIS & SMART MERGE ANTI-LOSE DATA
+    - Dilengkapi sistem Auto-Backup otomatis (tiap transaksi, terjadwal sesuai
+      jam pilihan Admin, dan saat Logout) ke penyimpanan lokal.
+    - Fitur Smart Merge Restore memungkinkan penggabungan data antar-HP Kasir
+      dan Admin melalui WhatsApp tanpa menimpa transaksi baru yang sedang
+      berjalan, serta otomatis menyinkronkan koreksi edit dari Admin.
+    - Dilengkapi pengaman database SQLite WAL & Auto-Recovery untuk mencegah
+      kerusakan data saat aplikasi tertutup mendadak.
+
+[3] KONTROL PENUH & ANTI-KECURANGAN KASIR (OWNER-CONTROLLED)
+    - Seluruh menu dan fitur kasir dapat diaktifkan atau dinonaktifkan oleh
+      Admin melalui saklar geser (ON/OFF) sesuai SOP outlet.
+    - Alur status cucian bersifat satu arah dengan popup konfirmasi sehingga
+      kasir tidak dapat memundurkan status atau memanipulasi nota seenaknya.
+    - Verifikasi pembayaran QRIS mewajibkan kasir mengecek layar HP pelanggan
+      dan menginput 4 digit terakhir nomor referensi/RRN untuk audit Admin.
+
+[4] RINGAN, CEPAT & NYAMAN DI OPERASIONAL LAPANGAN
+    - Tampilan antarmuka modern (Mode Gelap & Mode Terang dengan 8 pilihan warna
+      tema) yang dirancang khusus untuk navigasi satu tangan di layar HP.
+    - Mendukung cetak struk langsung ke printer Bluetooth thermal (RawBT) serta
+      kirim struk digital dan notifikasi cucian selesai langsung ke WhatsApp
+      pelanggan tanpa harus menyimpan nomor kontak terlebih dahulu.
+
+
+2. PENJELASAN FITUR PENDUKUNG & MANFAATNYA
+--------------------------------------------------------------------------------
+
+A. MODUL TRANSAKSI & KASIR HARIAN
+1. Multi-Item Order (Kiloan, Satuan, Karpet & Barang Ritel)
+   - Penjelasan : Kasir dapat menggabungkan beberapa jenis layanan sekaligus
+                  dalam satu nomor nota (misal: Cuci Komplit + Bedcover + Galon).
+   - Manfaat    : Mempercepat antrean kasir, mengurangi jumlah kertas struk, dan
+                  memudahkan perhitungan total tagihan pelanggan.
+
+2. Kalkulator Pembayaran Tunai (POS LCD Kontras Tinggi)
+   - Penjelasan : Layar kalkulator khusus saat pembayaran tunai (baik order baru
+                  maupun pelunasan) dengan tombol pecahan uang cepat dan hitung
+                  kembalian otomatis.
+   - Manfaat    : Mencegah kesalahan hitung kembalian oleh kasir dan tetap terbaca
+                  tajam baik di tema terang maupun tema gelap.
+
+3. Diskon, Ongkir Antar-Jemput, Tanggal/Jam Ambil & Catatan Manual per Item
+   - Penjelasan : Opsi input potongan harga, biaya kurir, jadwal pengambilan,
+                  serta garis catatan kosong per item pada struk thermal.
+   - Manfaat    : Fleksibel mengikuti kebutuhan promosi outlet dan memudahkan
+                  bagian produksi membaca catatan khusus (misal: baju luntur).
+
+4. Format Ribuan Otomatis & Popup Konfirmasi Modern
+   - Penjelasan : Penulisan angka nominal otomatis terformat (1.000, 10.000)
+                  disertai dialog konfirmasi sebelum simpan transaksi, ubah
+                  status cucian, maupun catat pengeluaran.
+   - Manfaat    : Menghilangkan risiko salah ketik jumlah angka nol oleh kasir.
+
+
+B. MODUL PELACAKAN CUCIAN, RAK & WHATSAPP PELANGGAN
+5. Alur Status Cucian Satu Arah & Lokasi Rak Otomatis
+   - Penjelasan : Pelacakan progres cucian (Antrean -> Sedang Proses -> Siap
+                  Diambil -> Sudah Diambil) dengan pencatatan nomor rak.
+                  Saat berstatus Sudah Diambil, lokasi rak otomatis dikosongkan.
+   - Manfaat    : Mencegah pakaian tertukar atau hilang di rak, mempercepat
+                  pencarian saat pelanggan mengambil barang, dan rak siap dipakai
+                  kembali secara otomatis.
+
+6. Cetak Struk Thermal (58mm / 80mm) & Kirim Nota via WhatsApp
+   - Penjelasan : Format struk presisi rata tengah yang mendukung printer
+                  Bluetooth RawBT maupun pengiriman rincian nota dan pemberitahuan
+                  cucian siap diambil langsung ke WhatsApp pelanggan.
+   - Manfaat    : Hemat biaya kertas struk jika pelanggan memilih nota digital,
+                  sekaligus meningkatkan kepuasan pelanggan lewat notifikasi cepat.
+
+7. Manajemen Pelunasan Piutang & Filter Rentang Tanggal
+   - Penjelasan : Daftar nota menampilkan aksen warna status (Hijau = Lunas,
+                  Oranye = Belum Lunas) dengan rincian item lengkap dan filter
+                  rentang tanggal (default hari ini, nota piutang tetap di atas).
+   - Manfaat    : Kasir langsung mengenali nota yang belum dibayar agar tidak
+                  ada cucian keluar sebelum lunas.
+
+
+C. MODUL VERIFIKASI PEMBAYARAN & KONTROL KEUANGAN
+8. Kontrol Verifikasi Pembayaran QRIS (Peringatan & 4 Digit RRN)
+   - Penjelasan : Saklar khusus Admin untuk mewajibkan peringatan cek mutasi
+                  QRIS dan input 4 digit terakhir nomor referensi transaksi.
+   - Manfaat    : Mencegah modus penipuan bukti transfer/QRIS palsu dan
+                  memudahkan Admin mencocokkan laporan QRIS dengan mutasi bank.
+
+9. Laporan Keuangan Terklasifikasi & Koreksi Transaksi Admin
+   - Penjelasan : Ringkasan keuangan otomatis (Laba Bersih Kas, Omzet Order,
+                  Uang Masuk Cash vs QRIS, Piutang Belum Lunas, dan Pengeluaran)
+                  berdasarkan periode tanggal, lengkap dengan fitur edit item/nota.
+   - Manfaat    : Pemilik usaha mengetahui arus kas bersih secara akurat setiap
+                  hari tanpa perlu menghitung manual di buku besar.
+
+
+D. MODUL STOK OPERASIONAL & PENGELUARAN
+10. Kontrol Stok Galon & Gas serta Catatan Pengeluaran Kasir
+    - Penjelasan : Kasir mencatat pembelian/pemakaian gas dan pengeluaran harian
+                   (dengan log riwayat baca-saja berperiode), sementara tabel
+                   ringkasan total stok dan fitur edit/hapus dikunci khusus Admin.
+    - Manfaat    : Pemakaian bahan operasional terkontrol transparan tanpa risiko
+                   data pengeluaran atau stok dihapus oleh kasir.
+
+
+E. MODUL BACKUP, SINKRONISASI & KEAMANAN APLIKASI
+11. Auto-Backup Terjadwal, Smart Merge Restore & Auto-Delete File Lama
+    - Penjelasan : Cadangan database terenkripsi (.lpb) otomatis tersimpan di
+                   folder Download/LaundryPro_Backup (rotasi 2 file) dan dapat
+                   dikirim/dipulihkan via WhatsApp menggunakan metode Smart Merge.
+    - Manfaat    : Data usaha aman meskipun HP rusak atau ganti perangkat, serta
+                   memudahkan sinkronisasi koreksi data antara Admin dan Kasir.
+
+12. Sistem Lisensi Perangkat & Pembaruan Aplikasi Terintegrasi
+    - Penjelasan : Aktivasi lisensi berbasis ID perangkat (Trial, Bulanan,
+                   Tahunan, Permanen) yang tetap bertahan meski dilakukan restore
+                   data, serta fitur Cek Update otomatis di halaman login.
+    - Manfaat    : Melindungi hak cipta aplikasi dan memudahkan pengguna
+                   mendapatkan fitur terbaru secara praktis.
+================================================================================
