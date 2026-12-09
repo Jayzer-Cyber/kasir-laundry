@@ -521,7 +521,14 @@ def kasir_restore_latest_wa():
         os.remove(tmp)
         database.init_db(); database.init_settings(); database.init_stock()
         _restore_license_rows(_lic_keep)
-        flash(f"Data berhasil dipulihkan dari {item['name']}!", "success")
+        deleted = False
+        try:
+            os.remove(item["path"])
+            deleted = True
+        except Exception:
+            pass
+        msg_ok = f"Data berhasil dipulihkan dari {item['name']}" + (" & file backup otomatis dihapus!" if deleted else "!")
+        flash(msg_ok, "success")
         return jsonify({"ok": True, "name": item["name"]})
     except Exception as e:
         return jsonify({"ok": False, "msg": str(e)}), 500
