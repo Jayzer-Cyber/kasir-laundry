@@ -484,6 +484,28 @@ def admin_update_laundry_status(inv):
         models.update_transaction_rack(inv, "")
     return jsonify({"ok": True, "status": st})
 
+@app.before_request
+def _check_scheduled_auto_backup():
+    if request.endpoint == "static":
+        return
+    try:
+        c = database.get_connection()
+        rows = dict(c.execute("SELECT key, value FROM settings WHERE key IN ('auto_backup_enabled','auto_backup_time','auto_backup_last_date')").fetchall())
+        if rows.get("auto_backup_enabled") == "1":
+            sched = (rows.get("auto_backup_time") or "21:00").strip().replace(".", ":")
+            now_dt = datetime.now()
+            today_s = now_dt.strftime("%Y-%m-%d")
+            now_hm = now_dt.strftime("%H:%M")
+            if now_hm >= sched and rows.get("auto_backup_last_date") != today_s:
+                c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('auto_backup_last_date', ?)", (today_s,))
+                c.commit()
+                c.close()
+                _create_encrypted_backup_file(prefix="Backup_LaundryPro")
+                return
+        c.close()
+    except Exception:
+        pass
+
 @app.route("/admin/save_auto_backup", methods=["POST"])
 def admin_save_auto_backup():
     if "user" not in session or session["user"]["role"] != "ADMIN":
@@ -495,6 +517,7 @@ def admin_save_auto_backup():
         ("auto_backup_enabled", en),
         ("auto_backup_time", tm),
     ])
+    c.execute("DELETE FROM settings WHERE key = 'auto_backup_last_date'")
     c.commit(); c.close()
     flash(f"Pengaturan Auto-Backup Terjadwal ({'AKTIF jam ' + tm if en == '1' else 'NONAKTIF'}) disimpan!", "success")
     return redirect(url_for("admin_panel"))
