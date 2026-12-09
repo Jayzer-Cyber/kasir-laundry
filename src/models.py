@@ -450,7 +450,7 @@ def delete_stock_log_admin(lid):
         conn.commit()
     conn.close()
 
-def search_transactions_kasir(keyword="", month_filter="", status_filter="", limit=50):
+def search_transactions_kasir(keyword="", start_date="", end_date="", status_filter="", limit=80):
     conn = get_connection()
     sql = """
         SELECT t.*, c.name AS customer_name, c.phone AS customer_phone, s.name AS service_name, s.unit
@@ -464,13 +464,19 @@ def search_transactions_kasir(keyword="", month_filter="", status_filter="", lim
         kw = f"%{keyword.strip()}%"
         sql += " AND (t.invoice_code LIKE ? OR c.name LIKE ?)"
         params.extend([kw, kw])
-    if month_filter.strip():
-        sql += " AND strftime('%Y-%m', t.created_at) = ?"
-        params.append(month_filter.strip())
+    if start_date.strip() and end_date.strip():
+        if status_filter.strip() == "LUNAS":
+            sql += " AND date(t.created_at) BETWEEN date(?) AND date(?)"
+            params.extend([start_date.strip(), end_date.strip()])
+        elif status_filter.strip() == "BELUM_LUNAS":
+            sql += " AND t.payment_status = 'BELUM_LUNAS'"
+        else:
+            sql += " AND (date(t.created_at) BETWEEN date(?) AND date(?) OR t.payment_status = 'BELUM_LUNAS')"
+            params.extend([start_date.strip(), end_date.strip()])
     if status_filter.strip():
         sql += " AND t.payment_status = ?"
         params.append(status_filter.strip())
-    sql += " ORDER BY t.id DESC LIMIT ?"
+    sql += " ORDER BY CASE WHEN t.payment_status != 'LUNAS' THEN 0 ELSE 1 END ASC, t.id DESC LIMIT ?"
     params.append(limit)
     rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
     for r in rows:

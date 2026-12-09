@@ -159,14 +159,49 @@
   {% if menus.m3 %}{% set ns.no = ns.no + 1 %}
   <div class="card">
     <h3 style="display:flex;align-items:center;gap:8px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--border,#334155)">💸 Catat Pengeluaran Kasir</h3>
-    <form method="post" action="/pengeluaran">
-      <input name="title" placeholder="Keterangan (misal: Beli Deterjen)" required>
+    <form id="formPengeluaranKasir" method="post" action="/pengeluaran" onsubmit="return handleExpSubmit(event)" style="margin-bottom:14px">
+      <input id="expTitleInp" name="title" placeholder="Keterangan (misal: Beli Deterjen)" required>
       <div class="row">
-        <select name="category"><option value="BAHAN_BAKU">Bahan Baku</option><option value="RESTOK_BARANG">Restok Barang</option><option value="OPERASIONAL">Operasional</option></select>
-        <input type="text" inputmode="numeric" name="amount" oninput="fmtRibuan(this)" placeholder="Nominal Rp (cth: 10.000)" required>
+        <select id="expCatSel" name="category">
+          <option value="BAHAN_BAKU">Bahan Baku</option>
+          <option value="RESTOK_BARANG">Restok Barang</option>
+          <option value="OPERASIONAL">Operasional</option>
+        </select>
+        <input id="expAmtInp" type="text" inputmode="numeric" name="amount" oninput="fmtRibuan(this)" placeholder="Nominal Rp (cth: 10.000)" required>
       </div>
       <button class="btn btn-red">Simpan Pengeluaran</button>
     </form>
+
+    <div style="border-top:1px dashed var(--border,#334155);padding-top:12px">
+      {% set ns_exp = namespace(tot=0) %}
+      {% for e in (exp_logs or []) %}{% set ns_exp.tot = ns_exp.tot + (e.amount or 0) %}{% endfor %}
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span style="font-size:12.5px;font-weight:800">📋 Log Pengeluaran ({{(exp_logs or [])|length}})</span>
+        <span style="font-size:11.5px;font-weight:800;color:#fda4af">Total: {{format_rupiah(ns_exp.tot)}}</span>
+      </div>
+      <form method="get" action="/" style="background:rgba(148,163,184,0.06);border:1px solid var(--border,#334155);border-radius:11px;padding:8px;margin-bottom:10px">
+        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:5px;align-items:center">
+          <input type="date" name="exp_start" value="{{exp_start}}" style="margin:0;padding:6px 7px;font-size:11.5px;border-radius:8px">
+          <input type="date" name="exp_end" value="{{exp_end}}" style="margin:0;padding:6px 7px;font-size:11.5px;border-radius:8px">
+          <button class="btn btn-sm" style="width:auto;margin:0;padding:6px 10px;font-size:11.5px">Filter</button>
+        </div>
+      </form>
+      <div style="display:flex;flex-direction:column;gap:6px;max-height:280px;overflow-y:auto">
+        {% for e in (exp_logs or []) %}
+        <div style="border:1px solid var(--border,#334155);border-left:3px solid #f43f5e;border-radius:10px;padding:8px 10px;background:rgba(15,23,42,0.35);display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div style="text-align:left;min-width:0;flex:1">
+            <div style="font-size:12px;font-weight:700">{{e.title}}</div>
+            <div style="font-size:11px;color:var(--muted)">{{e.created_at[:16]}} • {{e.category}} ({{e.recorded_by}})</div>
+          </div>
+          <div style="text-align:right;white-space:nowrap">
+            <b style="font-size:12.5px;color:#fda4af">-{{format_rupiah(e.amount)}}</b>
+          </div>
+        </div>
+        {% else %}
+        <div style="text-align:center;padding:14px;font-size:12px;color:var(--muted);border:1px dashed var(--border);border-radius:10px">Belum ada catatan pengeluaran pada periode ini.</div>
+        {% endfor %}
+      </div>
+    </div>
   </div>
   {% endif %}
 
@@ -177,8 +212,17 @@
       <div class="row">
         <input name="q" value="{{q}}" placeholder="Cari No. Invoice / Nama Pelanggan...">
       </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
+        <div>
+          <small style="font-size:10.5px;color:var(--muted)">Dari Tanggal</small>
+          <input type="date" name="tx_start" value="{{tx_start}}" style="margin:2px 0 0 0;padding:7px 8px;font-size:12px">
+        </div>
+        <div>
+          <small style="font-size:10.5px;color:var(--muted)">Sampai Tanggal</small>
+          <input type="date" name="tx_end" value="{{tx_end}}" style="margin:2px 0 0 0;padding:7px 8px;font-size:12px">
+        </div>
+      </div>
       <div class="row">
-        <input type="month" name="bln" value="{{bln}}" title="Filter Bulan Order">
         <select name="st">
           <option value="" {{'selected' if st==''}}>Semua Status (Piutang Atas)</option>
           <option value="BELUM_LUNAS" {{'selected' if st=='BELUM_LUNAS'}}>Hanya Belum Lunas (Piutang)</option>
@@ -187,7 +231,7 @@
       </div>
       <div class="row">
         <button class="btn btn-sm">🔍 Cari / Filter Nota</button>
-        {% if q or bln or st %}<a href="/" class="btn btn-sm btn-outline">Reset</a>{% endif %}
+        {% if q or st or (tx_start != tx_end) %}<a href="/" class="btn btn-sm btn-outline">Hari Ini</a>{% endif %}
       </div>
     </form>
     {% for t in txs %}
@@ -269,9 +313,9 @@
   {% endif %}
   {% if menus.m5 %}{% set ns.no = ns.no + 1 %}
   <div class="card">
-    <h3 style="display:flex;align-items:center;gap:8px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--border,#334155)">📲 Kirim Backup ke WhatsApp Owner</h3>
+    <h3 style="display:flex;align-items:center;gap:8px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--border,#334155)">📲 Backup & Restore WhatsApp</h3>
     <p style="font-size:12px;color:var(--muted);margin-top:-4px;margin-bottom:10px">
-      Kirim file database (<b>.lpb</b>) ke HP Owner agar bisa langsung dibuka/di-restore di aplikasi Admin.
+      Kirim file database (<b>.lpb</b>) ke HP Owner, atau pulihkan data terakhir yang diterima via WhatsApp.
     </p>
     {% if owner_wa %}
       <div style="background:var(--input-bg);padding:8px 12px;border-radius:8px;font-size:12px;margin-bottom:10px">
@@ -281,53 +325,58 @@
       <div id="waBackupHint" style="display:none;margin-top:8px;font-size:12px;color:var(--accent);background:var(--input-bg);padding:8px;border-radius:8px"></div>
     {% else %}
       <div style="background:#fef3c7;color:#92400e;padding:10px;border-radius:8px;font-size:12px">
-        ⚠️ Nomor WhatsApp Owner belum diatur. Silakan minta Admin mengisinya di <b>Panel Admin → 6. Backup & Restore</b>.
+        ⚠️ Nomor WhatsApp Owner belum diatur. Silakan minta Admin mengisinya di <b>Panel Admin → Backup & Reset</b>.
       </div>
     {% endif %}
+
+    <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border,#334155)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span style="font-size:12.5px;font-weight:800">📥 Restore Data Terakhir dari WhatsApp</span>
+        <button type="button" onclick="cekLatestWaBackup()" class="btn btn-sm btn-outline" style="width:auto;margin:0;padding:4px 9px;font-size:11px">🔄 Cek File</button>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.35">Sistem otomatis mengunci <b>1 file backup (.lpb) paling baru</b> dari WhatsApp agar kasir tidak salah mengambil data lama.</div>
+      <div id="latestWaBox" style="background:rgba(15,23,42,0.45);border:1px solid var(--border,#334155);border-radius:11px;padding:10px 12px;font-size:12px">
+        Memeriksa file backup terakhir...
+      </div>
+    </div>
   </div>
   {% endif %}
 </div>
 <script>
 async function kirimBackupWA(waNumber) {
   const hint = document.getElementById("waBackupHint");
-  const isApk = navigator.userAgent.includes("wv") || window.location.port === "18080";
-  if (isApk) {
-    try {
-      const res = await fetch("/share_backup_wa", { method: "POST" });
-      const data = await res.json();
-      if (data && data.ok) {
-        if (hint) {
-          hint.style.display = "block";
-          hint.innerHTML = "✅ File <b>" + data.file + "</b> siap dibagikan! Pilih <b>WhatsApp</b> pada menu berbagi lalu kirim ke nomor Owner (<b>+" + waNumber + "</b>).";
-        }
-        return;
+  try {
+    const res = await fetch("/share_backup_wa", { method: "POST" });
+    const data = await res.json();
+    if (data && data.ok) {
+      if (hint) {
+        hint.style.display = "block";
+        hint.innerHTML = "✅ File <b>" + data.file + "</b> siap dibagikan! Pilih <b>WhatsApp</b> pada menu berbagi lalu kirim ke nomor Owner (<b>+" + waNumber + "</b>).";
       }
-    } catch (e) {}
-  }
+      return;
+    }
+  } catch (e) {}
+
   const now = new Date();
   const stamp = now.getFullYear() + String(now.getMonth()+1).padStart(2,'0') + String(now.getDate()).padStart(2,'0') + "_" + String(now.getHours()).padStart(2,'0') + String(now.getMinutes()).padStart(2,'0');
   const fileName = "Backup_LaundryPro_" + stamp + ".lpb";
-  const pesan = encodeURIComponent("Halo Owner, berikut file backup database Laundry Pro (" + fileName + "). Silakan buka melalui menu Admin > Backup & Reset.");
   try {
     const resp = await fetch("/kasir/backup-file");
     const blob = await resp.blob();
     const file = new File([blob], fileName, { type: "application/octet-stream" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: "Backup Database Laundry Pro", text: "File backup database Laundry Pro (" + fileName + ")" });
+      await navigator.share({ files: [file], title: "Backup Database Laundry Pro" });
       return;
     }
   } catch (e) {}
+
   if (hint) {
     hint.style.display = "block";
-    hint.innerHTML = "✅ File <b>" + fileName + "</b> sedang diunduh ke folder <b>Download</b>. Setelah WhatsApp terbuka, lampirkan file tersebut secara manual.";
+    hint.innerHTML = "✅ File <b>" + fileName + "</b> terunduh ke folder <b>Download</b>. (Menu <b>Berbagi 1 File</b> otomatis muncul saat dibuka lewat aplikasi APK).";
   }
   const a = document.createElement("a");
   a.href = "/kasir/backup-file"; a.download = fileName;
   document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(function() {
-    const waUrl2 = "https:" + String.fromCharCode(47, 47) + "api.what" + "sapp.com" + String.fromCharCode(47) + "send?phone=" + waNumber + "&text=" + pesan;
-    fetch("/open_wa?url=" + encodeURIComponent(waUrl2)).then(r => r.text()).then(t => { if (t !== "OK") window.open(waUrl2, "_blank"); }).catch(() => window.open(waUrl2, "_blank"));
-  }, 1200);
 }
 </script>
 <script>
@@ -423,6 +472,35 @@ function submitTxFormFinal(){
   ['inpDiscount','inpDelivery','inpCashRcv'].forEach(id=>{ const el = document.getElementById(id); if(el) el.value = parseRibuan(el.value); });
   const f = document.getElementById("formTransaksiBaru");
   if(f){ POS_CONFIRMED = true; f.submit(); }
+}
+let EXP_CONFIRMED = false;
+function handleExpSubmit(ev){
+  if(EXP_CONFIRMED) return true;
+  ev.preventDefault();
+  const title = (document.getElementById("expTitleInp").value || "").trim();
+  const catSel = document.getElementById("expCatSel");
+  const catLabel = catSel ? catSel.options[catSel.selectedIndex].text : "-";
+  const amtNum = parseRibuan(document.getElementById("expAmtInp").value);
+  if(!title || amtNum <= 0) return false;
+  showCustomDialog({
+    icon: "💸",
+    tone: "danger",
+    title: "Simpan Pengeluaran?",
+    subtitle: "Pastikan keterangan dan nominal pengeluaran sudah benar",
+    rows: [
+      { label: "Keterangan", value: title },
+      { label: "Kategori", value: catLabel },
+      { label: "Nominal", value: "Rp " + amtNum.toLocaleString("id-ID"), color: "#fda4af", large: true }
+    ],
+    okText: "✅ Ya, Simpan",
+    cancelText: "Periksa Lagi"
+  }).then(ok => {
+    if(ok){
+      EXP_CONFIRMED = true;
+      document.getElementById("formPengeluaranKasir").submit();
+    }
+  });
+  return false;
 }
 function handleTxSubmit(ev){
   if(POS_CONFIRMED){ ['inpDiscount','inpDelivery','inpCashRcv'].forEach(id=>{ const el = document.getElementById(id); if(el) el.value = parseRibuan(el.value); }); return true; }
@@ -1315,5 +1393,63 @@ document.addEventListener("DOMContentLoaded", function(){
   });
   bersihFormBaru();
 })();
+</script>
+<script>
+window.cekLatestWaBackup = async function(){
+  const box = document.getElementById("latestWaBox");
+  if(!box) return;
+  box.innerHTML = '<span style="color:var(--muted)">⏳ Mencari file .lpb terbaru...</span>';
+  try {
+    const r = await fetch("/kasir/latest-wa-backup");
+    const res = await r.json();
+    if(res.ok && res.file){
+      box.innerHTML = `
+        <div style="margin-bottom:8px;text-align:left">
+          <div style="font-weight:800;color:#38bdf8;word-break:break-all">📄 ${res.file.name}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">🕒 Waktu: <b>${res.file.time_str}</b> • ${res.file.folder}</div>
+        </div>
+        <button type="button" onclick="konfirmasiRestoreLatestWa('${res.file.name}', '${res.file.time_str}')" class="btn btn-sm btn-amber" style="width:100%;margin:0;padding:9px;font-weight:800">🔄 Restore Data Terakhir Ini</button>
+      `;
+    } else {
+      box.innerHTML = '<span style="color:var(--muted)">📭 Belum ada file backup (.lpb) di folder WhatsApp / Download. Unduh file dari chat WA lalu tekan <b>Cek File</b>.</span>';
+    }
+  } catch(e){
+    box.innerHTML = '<span style="color:#f87171">⚠️ Gagal memeriksa folder backup.</span>';
+  }
+};
+
+window.konfirmasiRestoreLatestWa = function(fname, ftime){
+  showCustomDialog({
+    icon: "📥",
+    tone: "info",
+    title: "Restore Data Terakhir?",
+    subtitle: "Database kasir akan diperbarui menggunakan file terbaru ini.",
+    rows: [
+      { label: "Nama File", value: fname },
+      { label: "Waktu File", value: ftime, color: "#34d399" }
+    ],
+    okText: "✅ Ya, Pulihkan Data",
+    cancelText: "Batal"
+  }).then(async ok => {
+    if(!ok) return;
+    const box = document.getElementById("latestWaBox");
+    if(box) box.innerHTML = '<span style="color:#38bdf8">⏳ Memulihkan database...</span>';
+    try {
+      const r = await fetch("/kasir/restore-latest-wa", { method: "POST" });
+      const res = await r.json();
+      if(res.ok){
+        window.location.replace("/");
+      } else {
+        if(box) box.innerHTML = '<span style="color:#f87171">⚠️ ' + (res.msg || "Gagal restore") + '</span>';
+      }
+    } catch(e){
+      if(box) box.innerHTML = '<span style="color:#f87171">⚠️ Terjadi kesalahan saat restore.</span>';
+    }
+  });
+};
+
+document.addEventListener("DOMContentLoaded", function(){
+  if(typeof window.cekLatestWaBackup === "function") window.cekLatestWaBackup();
+});
 </script>
 </body></html>

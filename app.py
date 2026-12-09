@@ -20,6 +20,31 @@ app = Flask(
 )
 app.secret_key = "laundry_pro_webview_secret"
 
+def _get_current_license_rows():
+    try:
+        c = database.get_connection()
+        rows = [dict(r) for r in c.execute("SELECT * FROM app_license").fetchall()]
+        c.close()
+        return rows
+    except Exception:
+        return []
+
+def _restore_license_rows(rows):
+    if not rows:
+        return
+    try:
+        c = database.get_connection()
+        c.execute("DELETE FROM app_license")
+        cols = list(rows[0].keys())
+        ph = ",".join(["?"] * len(cols))
+        col_str = ",".join(cols)
+        for r in rows:
+            c.execute(f"INSERT INTO app_license ({col_str}) VALUES ({ph})", [r[k] for k in cols])
+        c.commit()
+        c.close()
+    except Exception:
+        pass
+
 def set_flash(msg, cat="success"):
     session.pop("_flashes", None)
     flash(msg, cat)
@@ -93,6 +118,11 @@ def login():
 
 @app.route("/logout")
 def logout():
+    if "user" in session:
+        try:
+            _create_encrypted_backup_file(prefix="AutoBackup_Logout")
+        except Exception:
+            pass
     session.pop("user", None)
     return redirect(url_for("login"))
 
@@ -107,17 +137,25 @@ def add_no_cache(resp):
 def dashboard():
     if "user" not in session:
         return redirect(url_for("login"))
+    today_str = datetime.now().strftime("%Y-%m-%d")
     q = request.args.get("q", "")
-    bln = request.args.get("bln", "")
+    tx_start = request.args.get("tx_start", today_str)
+    tx_end = request.args.get("tx_end", today_str)
     st = request.args.get("st", "")
+    stk_start = request.args.get("stk_start", today_str)
+    stk_end = request.args.get("stk_end", today_str)
+    exp_start = request.args.get("exp_start", today_str)
+    exp_end = request.args.get("exp_end", today_str)
     return render_template(
         "dashboard.html", cfg=models.get_receipt_settings(),
         user=session["user"],
         services=models.get_all_services(),
         customers=models.get_all_customers(),
-        q=q, bln=bln, st=st,
-        txs=models.search_transactions_kasir(q, bln, st, 50),
-        stock=models.get_retail_stock_summary(), stock_logs=models.get_stock_logs_by_date(request.args.get("stk_start", datetime.now().strftime("%Y-%m-01")), request.args.get("stk_end", datetime.now().strftime("%Y-%m-%d"))), stk_start=request.args.get("stk_start", datetime.now().strftime("%Y-%m-01")), stk_end=request.args.get("stk_end", datetime.now().strftime("%Y-%m-%d")),
+        q=q, tx_start=tx_start, tx_end=tx_end, st=st,
+        txs=models.search_transactions_kasir(q, tx_start, tx_end, st, 80),
+        stock=models.get_retail_stock_summary(), stock_logs=models.get_stock_logs_by_date(stk_start, stk_end), stk_start=stk_start, stk_end=stk_end,
+        exp_logs=models.get_report_by_date_range(exp_start, exp_end)["exps"],
+        exp_start=exp_start, exp_end=exp_end,
         menus=models.get_kasir_menus(), feature_opts=models.get_kasir_feature_opts(),
         owner_wa=models.get_receipt_settings().get("owner_wa", ""),
         default_pickup=(datetime.now() + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M")
@@ -385,11 +423,11 @@ def admin_delete_stock():
 
 SHARE_FILE_HANDLER = None
 
-def _create_encrypted_backup_file():
+def _create_encrypted_backup_file(prefix="Backup_LaundryPro"):
     import glob
-    stamp = datetime.now().strftime("%Y%m%d_%H%M")
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     raw_tmp = os.path.join(database.DB_DIR, f"_raw_{stamp}.db")
-    out_name = f"Backup_LaundryPro_{stamp}.lpb"
+    out_name = f"{prefix}_{stamp}.lpb"
     out_path = os.path.join(database.DB_DIR, out_name)
     s = sqlite3.connect(database.DB_PATH); d = sqlite3.connect(raw_tmp)
     s.backup(d); d.close(); s.close()
@@ -399,7 +437,94 @@ def _create_encrypted_backup_file():
     for f in sorted(glob.glob(os.path.join(database.DB_DIR, "*.lpb")), key=os.path.getmtime, reverse=True)[3:]:
         try: os.remove(f)
         except Exception: pass
+    for d_scan in ("/storage/emulated/0/Download", "/storage/emulated/0/Download/LaundryPro_Backup"):
+        try:
+            if os.path.isdir(d_scan):
+                lpb_files = [
+                    os.path.join(d_scan, fn) for fn in os.listdir(d_scan)
+                    if fn.lower().endswith(".lpb") and (fn.startswith("Backup_LaundryPro_") or fn.startswith("AutoBackup_Logout_"))
+                ]
+                for old_f in sorted(lpb_files, key=os.path.getmtime, reverse=True)[3:]:
+                    try: os.remove(old_f)
+                    except Exception: pass
+        except Exception:
+            pass
+    pub_dir = "/storage/emulated/0/Download/LaundryPro_Backup"
+    try:
+        if os.path.isdir("/storage/emulated/0/Download"):
+            os.makedirs(pub_dir, exist_ok=True)
+            shutil.copy2(out_path, os.path.join(pub_dir, out_name))
+            for f in sorted(glob.glob(os.path.join(pub_dir, "*.lpb")), key=os.path.getmtime, reverse=True)[3:]:
+                try: os.remove(f)
+                except Exception: pass
+    except Exception:
+        pass
     return out_path, out_name
+
+def _find_latest_wa_backup():
+    scan_dirs = [
+        ("WhatsApp Docs", "/storage/emulated/0/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Documents"),
+        ("WhatsApp Docs", "/storage/emulated/0/WhatsApp/Media/WhatsApp Documents"),
+        ("WhatsApp Business", "/storage/emulated/0/Android/media/com.whatsapp.w4b/WhatsApp Business/Media/WhatsApp Business Documents"),
+    ]
+    latest = None
+    for label, dpath in scan_dirs:
+        if os.path.isdir(dpath):
+            try:
+                for fn in os.listdir(dpath):
+                    if fn.lower().endswith(".lpb"):
+                        fullp = os.path.join(dpath, fn)
+                        if os.path.isfile(fullp):
+                            mt = os.path.getmtime(fullp)
+                            if latest is None or mt > latest["mtime"]:
+                                latest = {
+                                    "name": fn,
+                                    "folder": label,
+                                    "path": fullp,
+                                    "mtime": mt,
+                                    "time_str": datetime.fromtimestamp(mt).strftime("%d/%m/%Y %H:%M")
+                                }
+            except Exception:
+                pass
+    return latest
+
+@app.route("/kasir/latest-wa-backup")
+def kasir_latest_wa_backup():
+    if "user" not in session:
+        return jsonify({"ok": False}), 401
+    item = _find_latest_wa_backup()
+    if not item:
+        return jsonify({"ok": False, "msg": "Belum ditemukan file backup (.lpb) dari WhatsApp."})
+    return jsonify({"ok": True, "file": item})
+
+@app.route("/kasir/restore-latest-wa", methods=["POST"])
+def kasir_restore_latest_wa():
+    if "user" not in session:
+        return jsonify({"ok": False, "msg": "Unauthorized"}), 401
+    item = _find_latest_wa_backup()
+    if not item or not os.path.exists(item["path"]):
+        return jsonify({"ok": False, "msg": "File backup terakhir tidak ditemukan!"}), 404
+    try:
+        with open(item["path"], "rb") as f:
+            raw = backup_crypto.decrypt_bytes(f.read())
+        tmp = os.path.join(database.DB_DIR, "_tmp_kasir_restore.db")
+        with open(tmp, "wb") as wf:
+            wf.write(raw)
+        c = sqlite3.connect(tmp)
+        tbl = [r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+        c.close()
+        if "users" not in tbl or "transactions" not in tbl:
+            os.remove(tmp)
+            return jsonify({"ok": False, "msg": "Format file backup tidak valid!"}), 400
+        _lic_keep = _get_current_license_rows()
+        shutil.copy2(tmp, database.DB_PATH)
+        os.remove(tmp)
+        database.init_db(); database.init_settings(); database.init_stock()
+        _restore_license_rows(_lic_keep)
+        flash(f"Data berhasil dipulihkan dari {item['name']}!", "success")
+        return jsonify({"ok": True, "name": item["name"]})
+    except Exception as e:
+        return jsonify({"ok": False, "msg": str(e)}), 500
 
 @app.route("/kasir/backup-file")
 def kasir_backup_file():
@@ -560,8 +685,10 @@ def admin_panel():
                         os.remove(tmp_restore)
                         flash("File tidak valid! Pastikan memilih file backup database Laundry Pro (.db).", "danger")
                     else:
+                        _lic_keep = _get_current_license_rows()
                         shutil.move(tmp_restore, database.DB_PATH)
                         database.init_db()
+                        _restore_license_rows(_lic_keep)
                         database.init_settings()
                         database.init_stock()
                         flash("Database berhasil di-restore! Semua data telah dipulihkan.", "success")
@@ -612,7 +739,6 @@ def list_download_backups():
     if "user" not in session or session["user"]["role"] != "ADMIN":
         return jsonify([])
     scan_dirs = [
-        ("Download", "/storage/emulated/0/Download"),
         ("Documents", "/storage/emulated/0/Documents"),
         ("Internal", "/storage/emulated/0"),
         ("WhatsApp Docs", "/storage/emulated/0/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Documents"),
@@ -667,8 +793,11 @@ def restore_from_path():
         if "users" not in tbl or "transactions" not in tbl:
             os.remove(tmp)
             return jsonify({"ok": False, "msg": "Format database tidak valid!"}), 400
+        _lic_keep = _get_current_license_rows()
         shutil.copy2(tmp, database.DB_PATH)
         os.remove(tmp)
+        database.init_db(); database.init_settings(); database.init_stock()
+        _restore_license_rows(_lic_keep)
         flash("Database berhasil di-restore!", "success")
         return jsonify({"ok": True})
     except Exception as e:
