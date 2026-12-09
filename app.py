@@ -824,13 +824,9 @@ def admin_panel():
                         os.remove(tmp_restore)
                         flash("File tidak valid! Pastikan memilih file backup database Laundry Pro (.db).", "danger")
                     else:
-                        _lic_keep = _get_current_license_rows()
-                        shutil.move(tmp_restore, database.DB_PATH)
-                        database.init_db()
-                        _restore_license_rows(_lic_keep)
-                        database.init_settings()
-                        database.init_stock()
-                        flash("Database berhasil di-restore! Semua data telah dipulihkan.", "success")
+                        added_tx, updated_tx = _smart_merge_from_sqlite(tmp_restore)
+                        if os.path.exists(tmp_restore): os.remove(tmp_restore)
+                        flash(f"Database berhasil digabung (+{added_tx} nota baru, {updated_tx} diperbarui)!", "success")
                 except Exception as e:
                     if os.path.exists(tmp_restore):
                         os.remove(tmp_restore)
@@ -937,12 +933,9 @@ def restore_from_path():
         if "users" not in tbl or "transactions" not in tbl:
             os.remove(tmp)
             return jsonify({"ok": False, "msg": "Format database tidak valid!"}), 400
-        _lic_keep = _get_current_license_rows()
-        shutil.copy2(tmp, database.DB_PATH)
+        added_tx, updated_tx = _smart_merge_from_sqlite(tmp)
         os.remove(tmp)
-        database.init_db(); database.init_settings(); database.init_stock()
-        _restore_license_rows(_lic_keep)
-        flash("Database berhasil di-restore!", "success")
+        flash(f"Database berhasil digabung (+{added_tx} nota baru, {updated_tx} diperbarui)!", "success")
         return jsonify({"ok": True})
     except Exception as e:
         return jsonify({"ok": False, "msg": str(e)}), 500
