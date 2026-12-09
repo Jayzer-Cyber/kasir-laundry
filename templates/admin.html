@@ -351,8 +351,11 @@
       <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;cursor:pointer">
         <input type="checkbox" name="m4" value="1" style="width:auto;margin:0" {{'checked' if menus.m4}}> Cari Nota, Pelunasan & Cetak Ulang
       </label>
-      <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px;cursor:pointer">
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;cursor:pointer">
         <input type="checkbox" name="m5" value="1" style="width:auto;margin:0" {{'checked' if menus.m5}}> Kirim Backup Data ke WhatsApp Owner
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px;cursor:pointer">
+        <input type="checkbox" name="m6" value="1" style="width:auto;margin:0" {{'checked' if menus.m6}}> Restore Data Terakhir dari WhatsApp
       </label>
       <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;cursor:pointer">
         <input type="checkbox" name="opt_discount" value="1" style="width:auto;margin:0" {{'checked' if feature_opts.opt_discount}}> Diskon Transaksi
@@ -693,7 +696,40 @@ function changeCustPage(d) { renderAdminCust(custPage + d); }
     Simpan file backup ke folder Download/Drive agar tetap aman meskipun aplikasi di-uninstall.
   </div>
 
-  <div style="font-weight:bold;font-size:13px;margin:8px 0 4px;">Nomor WhatsApp Penerima Backup (Owner)</div>
+  <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.35);border-radius:14px;padding:12px;margin-bottom:14px">
+      <form method="post" action="/admin/save_auto_backup" style="margin:0">
+        <style>
+      .ab-sw{position:relative;display:inline-block;width:48px;height:28px;flex-shrink:0;margin:0}
+      .ab-sw input{opacity:0;width:0;height:0;margin:0}
+      .ab-sl{position:absolute;cursor:pointer;inset:0;background:#475569;border-radius:999px;transition:.25s}
+      .ab-sl:before{position:absolute;content:"";height:22px;width:22px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.25s;box-shadow:0 2px 5px rgba(0,0,0,.35)}
+      .ab-sw input:checked + .ab-sl{background:#3b82f6}
+      .ab-sw input:checked + .ab-sl:before{transform:translateX(20px)}
+    </style>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+      <div style="text-align:left">
+        <div style="font-size:13px;font-weight:800;color:#34d399">⏰ Auto-Backup Harian Terjadwal</div>
+        <div style="font-size:11px;color:var(--muted)">Simpan otomatis ke folder <b>Download/LaundryPro_Backup</b> (rotasi 2 file)</div>
+      </div>
+      <label class="ab-sw">
+        <input type="checkbox" name="auto_backup_enabled" value="1" {{'checked' if cfg.get('auto_backup_enabled','0')=='1'}}>
+        <span class="ab-sl"></span>
+      </label>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+          <div style="flex:1;text-align:left">
+            <small style="font-size:10.5px;color:var(--muted);display:block;margin-bottom:2px">Jam Backup Otomatis</small>
+            <input type="time" name="auto_backup_time" value="{{cfg.get('auto_backup_time','21:00')}}" required style="margin:0;padding:7px 9px;font-size:13px;font-weight:700">
+          </div>
+          <button type="submit" class="btn btn-sm btn-green" style="width:auto;margin:14px 0 0 0;padding:8px 14px">💾 Simpan Jadwal</button>
+        </div>
+        {% if cfg.get('auto_backup_last_date') %}
+        <div style="font-size:10.5px;color:#6ee7b7;margin-top:6px;text-align:left">✅ Backup terjadwal terakhir: <b>{{cfg.get('auto_backup_last_date')}}</b></div>
+        {% endif %}
+      </form>
+    </div>
+
+    <div style="font-weight:bold;font-size:13px;margin:8px 0 4px;">Nomor WhatsApp Penerima Backup (Owner)</div>
   <form method="post" style="margin-bottom:12px;">
     <input type="hidden" name="act" value="save_owner_wa">
     <div class="row">
@@ -1340,6 +1376,7 @@ document.addEventListener("DOMContentLoaded", function() {
     m3: { icon: "💸", title: "Catat Pengeluaran Kasir", sub: "Catat belanja bahan & operasional" },
     m4: { icon: "🧾", title: "Cari Nota & Pelunasan", sub: "Cetak ulang struk & lunasi piutang" },
     m5: { icon: "📲", title: "Backup Data ke WhatsApp", sub: "Kirim laporan harian ke Owner" },
+    m6: { icon: "🔄", title: "Restore Data Terakhir WA", sub: "Pulihkan file backup terakhir dari WA" },
     opt_discount: { icon: "🏷️", title: "Diskon Transaksi", sub: "Input potongan harga pada transaksi" },
     opt_delivery: { icon: "🚚", title: "Ongkir Antar-Jemput", sub: "Input biaya kurir jemput & antar" },
     opt_cash_calc: { icon: "🧮", title: "Kalkulator Tunai & Kembalian", sub: "Hitung uang diterima & kembalian" },

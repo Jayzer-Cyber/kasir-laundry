@@ -526,16 +526,16 @@ def get_kasir_menus():
     conn = get_connection()
     rows = conn.execute("SELECT key, value FROM settings WHERE key LIKE 'show_menu_%'").fetchall()
     conn.close()
-    res = {"m1": True, "m2": True, "m3": True, "m4": True, "m5": True}
+    res = {"m1": True, "m2": True, "m3": True, "m4": True, "m5": True, "m6": True}
     for r in rows:
         k = r["key"].replace("show_menu_", "m")
         if k in res:
             res[k] = (r["value"] == "1")
     return res
 
-def update_kasir_menus(m1, m2, m3, m4, m5=True):
+def update_kasir_menus(m1, m2, m3, m4, m5=True, m6=True):
     conn = get_connection()
-    for k, val in [("show_menu_1", m1), ("show_menu_2", m2), ("show_menu_3", m3), ("show_menu_4", m4), ("show_menu_5", m5)]:
+    for k, val in [("show_menu_1", m1), ("show_menu_2", m2), ("show_menu_3", m3), ("show_menu_4", m4), ("show_menu_5", m5), ("show_menu_6", m6)]:
         conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (k, "1" if val else "0"))
     conn.commit()
     conn.close()

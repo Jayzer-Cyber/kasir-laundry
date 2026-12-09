@@ -313,9 +313,9 @@
   {% endif %}
   {% if menus.m5 %}{% set ns.no = ns.no + 1 %}
   <div class="card">
-    <h3 style="display:flex;align-items:center;gap:8px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--border,#334155)">📲 Backup & Restore WhatsApp</h3>
+    <h3 style="display:flex;align-items:center;gap:8px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--border,#334155)">📲 Kirim Backup ke WhatsApp Owner</h3>
     <p style="font-size:12px;color:var(--muted);margin-top:-4px;margin-bottom:10px">
-      Kirim file database (<b>.lpb</b>) ke HP Owner, atau pulihkan data terakhir yang diterima via WhatsApp.
+      Kirim file database (<b>.lpb</b>) ke HP Owner agar bisa langsung dibuka/di-restore di aplikasi Admin.
     </p>
     {% if owner_wa %}
       <div style="background:var(--input-bg);padding:8px 12px;border-radius:8px;font-size:12px;margin-bottom:10px">
@@ -328,16 +328,18 @@
         ⚠️ Nomor WhatsApp Owner belum diatur. Silakan minta Admin mengisinya di <b>Panel Admin → Backup & Reset</b>.
       </div>
     {% endif %}
+  </div>
+  {% endif %}
 
-    <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border,#334155)">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <span style="font-size:12.5px;font-weight:800">📥 Restore Data Terakhir dari WhatsApp</span>
-        <button type="button" onclick="cekLatestWaBackup()" class="btn btn-sm btn-outline" style="width:auto;margin:0;padding:4px 9px;font-size:11px">🔄 Cek File</button>
-      </div>
-      <div style="font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.35">Sistem otomatis mengunci <b>1 file backup (.lpb) paling baru</b> dari WhatsApp agar kasir tidak salah mengambil data lama.</div>
-      <div id="latestWaBox" style="background:rgba(15,23,42,0.45);border:1px solid var(--border,#334155);border-radius:11px;padding:10px 12px;font-size:12px">
-        Memeriksa file backup terakhir...
-      </div>
+  {% if menus.m6 %}{% set ns.no = ns.no + 1 %}
+  <div class="card">
+    <h3 style="display:flex;align-items:center;gap:8px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--border,#334155)">🔄 Restore Data Terakhir WA</h3>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <span style="font-size:12px;color:var(--muted);line-height:1.35">Sistem mengunci <b>1 file backup (.lpb) paling baru</b> dari WhatsApp & otomatis menghapusnya setelah dipulihkan.</span>
+      <button type="button" onclick="cekLatestWaBackup()" class="btn btn-sm btn-outline" style="width:auto;margin:0 0 0 8px;padding:5px 10px;font-size:11px;white-space:nowrap">🔄 Cek File</button>
+    </div>
+    <div id="latestWaBox" style="background:rgba(15,23,42,0.45);border:1px solid var(--border,#334155);border-radius:12px;padding:11px 12px;font-size:12px">
+      Memeriksa file backup terakhir...
     </div>
   </div>
   {% endif %}
@@ -928,8 +930,11 @@ document.addEventListener("DOMContentLoaded", function() {
     if (t.includes("cari nota") || t.includes("pelunasan")) {
       return { icon: "🧾", bg: "rgba(245, 158, 11, 0.16)", title: "Cari & Lunasi Nota", sub: "Cetak ulang & pelunasan" };
     }
+    if (t.includes("restore")) {
+      return { icon: "🔄", bg: "rgba(56, 189, 248, 0.16)", title: "Restore Data WA", sub: "Pulihkan data terakhir dari WA" };
+    }
     if (t.includes("backup") || t.includes("whatsapp")) {
-      return { icon: "📲", bg: "rgba(34, 197, 94, 0.16)", title: "Backup WhatsApp", sub: "Kirim laporan ke Owner" };
+      return { icon: "📲", title: "Backup WhatsApp", bg: "rgba(34, 197, 94, 0.16)", sub: "Kirim laporan ke Owner" };
     }
     const clean = rawTitle.replace(/^\d+\.\s*/, "").trim();
     return { icon: "📌", bg: "rgba(100, 116, 139, 0.16)", title: clean, sub: "Menu operasional kasir" };

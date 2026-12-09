@@ -224,7 +224,8 @@ def toggle_kasir_menu():
         request.form.get("m2") == "1",
         request.form.get("m3") == "1",
         request.form.get("m4") == "1",
-        request.form.get("m5") == "1"
+        request.form.get("m5") == "1",
+        request.form.get("m6") == "1"
     )
     models.update_kasir_feature_opts(
         request.form.get("opt_cash_calc") == "1",
@@ -365,6 +366,21 @@ def admin_update_laundry_status(inv):
     if st == "SUDAH_DIAMBIL":
         models.update_transaction_rack(inv, "")
     return jsonify({"ok": True, "status": st})
+
+@app.route("/admin/save_auto_backup", methods=["POST"])
+def admin_save_auto_backup():
+    if "user" not in session or session["user"]["role"] != "ADMIN":
+        return redirect(url_for("login"))
+    en = "1" if request.form.get("auto_backup_enabled") == "1" else "0"
+    tm = (request.form.get("auto_backup_time") or "21:00").strip()
+    c = database.get_connection()
+    c.executemany("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", [
+        ("auto_backup_enabled", en),
+        ("auto_backup_time", tm),
+    ])
+    c.commit(); c.close()
+    flash(f"Pengaturan Auto-Backup Terjadwal ({'AKTIF jam ' + tm if en == '1' else 'NONAKTIF'}) disimpan!", "success")
+    return redirect(url_for("admin_panel"))
 
 @app.route("/admin/tx/edit", methods=["POST"])
 def admin_edit_tx():
@@ -600,7 +616,8 @@ def admin_panel():
                 "m2" in request.form,
                 "m3" in request.form,
                 "m4" in request.form,
-                "m5" in request.form
+                "m5" in request.form,
+                "m6" in request.form
             )
             models.update_kasir_feature_opts(
                 "opt_cash_calc" in request.form,
