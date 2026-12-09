@@ -527,6 +527,11 @@ def kasir_restore_latest_wa():
         with open(tmp, "wb") as wf:
             wf.write(raw)
         c = sqlite3.connect(tmp)
+        ic = c.execute("PRAGMA integrity_check").fetchone()[0]
+        if str(ic).lower() != "ok":
+            c.close()
+            os.remove(tmp)
+            return jsonify({"ok": False, "msg": "File backup rusak (integrity_check gagal)!"}), 400
         tbl = [r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")]
         c.close()
         if "users" not in tbl or "transactions" not in tbl:
@@ -812,6 +817,11 @@ def restore_from_path():
         with open(tmp, "wb") as wf:
             wf.write(raw)
         c = sqlite3.connect(tmp)
+        ic = c.execute("PRAGMA integrity_check").fetchone()[0]
+        if str(ic).lower() != "ok":
+            c.close()
+            os.remove(tmp)
+            return jsonify({"ok": False, "msg": "File backup rusak (integrity_check gagal)!"}), 400
         tbl = [r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")]
         c.close()
         if "users" not in tbl or "transactions" not in tbl:

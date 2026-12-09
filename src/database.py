@@ -35,8 +35,23 @@ def ensure_schema(conn):
 def get_connection():
     os.makedirs(DB_DIR, exist_ok=True)
     conn = sqlite3.connect(DB_PATH, timeout=30.0)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA busy_timeout=30000")
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA synchronous=NORMAL")
+        conn.execute("PRAGMA wal_autocheckpoint=100")
+        conn.execute("PRAGMA busy_timeout=30000")
+    except sqlite3.DatabaseError:
+        conn.close()
+        import shutil
+        from datetime import datetime
+        corrupt_bak = f"{DB_PATH}.corrupt_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+        for ext in ("", "-wal", "-shm"):
+            if os.path.exists(DB_PATH + ext):
+                try: shutil.move(DB_PATH + ext, corrupt_bak + ext)
+                except Exception: pass
+        conn = sqlite3.connect(DB_PATH, timeout=30.0)
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA synchronous=NORMAL")
     conn.row_factory = sqlite3.Row
     abs_p = os.path.abspath(DB_PATH)
     if abs_p not in _MIGRATED_PATHS:
