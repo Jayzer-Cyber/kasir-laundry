@@ -42,8 +42,8 @@ def _smart_merge_from_sqlite(src_db_path):
         for r in src.execute("SELECT * FROM customers").fetchall():
             key = ((r["name"] or "").strip().lower(), (r["phone"] or "").strip())
             if key not in cust_map:
-                cur = dst.execute("INSERT INTO customers (name, phone, address) VALUES (?, ?, ?)",
-                                  (r["name"], r["phone"] or "", r["address"] if "address" in r.keys() else ""))
+                cur = dst.execute("INSERT INTO customers (name, phone) VALUES (?, ?)",
+                                  (r["name"], r["phone"] or ""))
                 cust_map[key] = cur.lastrowid
 
         srv_map = {}
@@ -52,8 +52,8 @@ def _smart_merge_from_sqlite(src_db_path):
         for r in src.execute("SELECT * FROM services").fetchall():
             skey = (r["name"] or "").strip().lower()
             if skey not in srv_map:
-                cur = dst.execute("INSERT INTO services (name, category, price, unit, stock) VALUES (?, ?, ?, ?, ?)",
-                                  (r["name"], r["category"], r["price"], r["unit"], r["stock"] if "stock" in r.keys() else 0))
+                cur = dst.execute("INSERT INTO services (name, unit, price, estimated_hours, stock) VALUES (?, ?, ?, ?, ?)",
+                                  (r["name"], r["unit"] or "Kg", r["price"] or 0, r["estimated_hours"] if "estimated_hours" in r.keys() else 24, r["stock"] if "stock" in r.keys() else 0))
                 srv_map[skey] = cur.lastrowid
 
         src_cust_to_dst = {}
@@ -118,17 +118,21 @@ def _smart_merge_from_sqlite(src_db_path):
                                     (inv, src_srv_to_dst.get(itd["service_id"], new_sid), itd.get("qty", 1), itd.get("price", 0), itd.get("subtotal", 0), itd.get("note", "")))
                 updated_tx += 1
 
-        exp_keys = {(r["created_at"], r["title"], float(r["amount"])) for r in dst.execute("SELECT created_at, title, amount FROM expenses").fetchall()}
+        exp_by_ts = {r["created_at"]: r["id"] for r in dst.execute("SELECT id, created_at FROM expenses").fetchall()}
         for e in src.execute("SELECT * FROM expenses").fetchall():
             ed = dict(e)
-            ek = (ed["created_at"], ed["title"], float(ed["amount"]))
-            if ek not in exp_keys:
-                dst.execute("INSERT INTO expenses (title, category, amount, created_at, recorded_by) VALUES (?, ?, ?, ?, ?)",
-                            (ed["title"], ed["category"], ed["amount"], ed["created_at"], ed.get("recorded_by", "admin")))
-                exp_keys.add(ek)
+            ts = ed["created_at"]
+            if ts in exp_by_ts:
+                dst.execute("UPDATE expenses SET title = ?, category = ?, amount = ? WHERE id = ?",
+                            (ed["title"], ed["category"], ed["amount"], exp_by_ts[ts]))
+            else:
+                cur = dst.execute("INSERT INTO expenses (title, category, amount, created_at, recorded_by) VALUES (?, ?, ?, ?, ?)",
+                                  (ed["title"], ed["category"], ed["amount"], ts, ed.get("recorded_by", "admin")))
+                exp_by_ts[ts] = cur.lastrowid
 
-        stk_keys = {(r["created_at"], r["type"], float(r["qty"]), r["note"] or "") for r in dst.execute("SELECT created_at, type, qty, note FROM stock_logs").fetchall()}
-        for l in src.execute("SELECT * FROM stock_logs").fetchall():
+        has_src_stk = src.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='stock_logs'").fetchone()
+        stk_keys = {(r["created_at"], r["type"], float(r["qty"]), r["note"] or "") for r in dst.execute("SELECT created_at, type, qty, note FROM stock_logs").fetchall()} if has_src_stk else set()
+        for l in (src.execute("SELECT * FROM stock_logs").fetchall() if has_src_stk else []):
             ld = dict(l)
             sk = (ld["created_at"], ld["type"], float(ld["qty"]), ld.get("note") or "")
             if sk not in stk_keys:
