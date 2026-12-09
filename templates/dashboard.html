@@ -504,11 +504,13 @@ function handleExpSubmit(ev){
   });
   return false;
 }
+const OPT_CASH_CALC = {{ 'true' if (feature_opts and feature_opts.opt_cash_calc) else 'false' }};
+const QRIS_VERIFY_MODE = "{{ 'warn_and_ref' if (feature_opts and feature_opts.opt_qris_ref) else ('warn_only' if (feature_opts and feature_opts.opt_qris_warn) else 'off') }}";
 function handleTxSubmit(ev){
   if(POS_CONFIRMED){ ['inpDiscount','inpDelivery','inpCashRcv'].forEach(id=>{ const el = document.getElementById(id); if(el) el.value = parseRibuan(el.value); }); return true; }
   ev.preventDefault();
   const modal = document.getElementById("posCalcModal"), st = (document.getElementById("selPayStatus")||{}).value, pm = (document.getElementById("selPayMethod")||{}).value;
-  if(modal && st === "LUNAS" && pm === "CASH"){ _calcTargetMode = "NEW_TX"; hitungTotal(); POS_BASE_AMT = 0; POS_RAW_DIGITS = ""; POS_PLUS_MODE = false; updatePosCalcView(); modal.style.display = "flex"; return false; }
+  if(OPT_CASH_CALC && modal && st === "LUNAS" && pm === "CASH"){ _calcTargetMode = "NEW_TX"; hitungTotal(); POS_BASE_AMT = 0; POS_RAW_DIGITS = ""; POS_PLUS_MODE = false; updatePosCalcView(); modal.style.display = "flex"; return false; }
   const isLunas = (st === "LUNAS");
   const qb=document.getElementById("ccmQrisBox"),qw=document.getElementById("ccmQrisRefWrap"),qi=document.getElementById("ccmQrisRefInput"),qe=document.getElementById("ccmQrisErr"),hq=document.getElementById("inpQrisRef");
   if(hq)hq.value="";if(qi)qi.value="";if(qe)qe.style.display="none";
@@ -1302,7 +1304,7 @@ document.addEventListener("DOMContentLoaded", function(){
     const pm = selPm ? selPm.value : "CASH";
     const posModal = document.getElementById("posCalcModal");
 
-    if(pm === "CASH" && posModal){
+    if(OPT_CASH_CALC && pm === "CASH" && posModal){
       modeKalkulator = "LUNASI";
       POS_BASE_AMT = 0; POS_RAW_DIGITS = ""; POS_PLUS_MODE = false;
       CURRENT_GRAND_TOTAL = angkaSaja(f.dataset.total);
