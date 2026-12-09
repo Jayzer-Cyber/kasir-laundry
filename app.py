@@ -454,7 +454,7 @@ def _create_encrypted_backup_file(prefix="Backup_LaundryPro"):
         if os.path.isdir("/storage/emulated/0/Download"):
             os.makedirs(pub_dir, exist_ok=True)
             shutil.copy2(out_path, os.path.join(pub_dir, out_name))
-            for f in sorted(glob.glob(os.path.join(pub_dir, "*.lpb")), key=os.path.getmtime, reverse=True)[3:]:
+            for f in sorted(glob.glob(os.path.join(pub_dir, "*.lpb")), key=os.path.getmtime, reverse=True)[2:]:
                 try: os.remove(f)
                 except Exception: pass
     except Exception:
