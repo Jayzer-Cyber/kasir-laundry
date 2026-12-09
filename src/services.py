@@ -18,6 +18,15 @@ def generate_invoice_code():
     else:
         next_num = 1
 
+    pat = f"{base}{seri}"
+    max_db = 0
+    for tr in conn.execute("SELECT invoice_code FROM transactions WHERE invoice_code LIKE ?", (pat + "%",)).fetchall():
+        suf = str(tr["invoice_code"])[len(pat):]
+        if suf.isdigit():
+            max_db = max(max_db, int(suf))
+    if max_db >= next_num:
+        next_num = max_db + 1
+
     while True:
         code = f"{base}{seri}{next_num:03d}"
         exists = conn.execute("SELECT 1 FROM transactions WHERE invoice_code = ?", (code,)).fetchone()
